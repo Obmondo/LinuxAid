@@ -51,3 +51,4 @@ monitor::system::defaults:
   - monitor::system::hwmon
   - monitor::system::dns
   - monitor::system::docker
+  - monitor::system::backup

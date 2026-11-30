@@ -1,0 +1,23 @@
+# @summary Class for monitoring backups
+#
+# monitor::system::backup::offsite fires when a backup copied offsite with
+# obmondo-offsite-upload (common::backup::offsite_upload) has not succeeded
+# for more than a day, for example because its timer stopped. Hosts without
+# an offsite backup export no metric, so the alert never fires there.
+#
+# @param enable Enable or disable backup monitoring. Defaults to true.
+#
+# @param disable Optional Monitor::Disable to disable the monitor.
+#
+# @groups activation enable, disable
+#
+class monitor::system::backup (
+  Boolean          $enable  = true,
+  Monitor::Disable $disable = undef,
+) {
+  @@monitor::alert { "${title}::offsite":
+    enable  => $enable,
+    disable => $disable,
+    tag     => $::trusted['certname'],
+  }
+}

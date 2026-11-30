@@ -18,7 +18,9 @@
 #   obmondo-offsite-upload --job JOB --name NAME --rotate-prefix PREFIX \
 #     --bucket s3://BUCKET/ --endpoint URL --credentials FILE --keep N FILE...
 #
-#   --job            label for the metrics, e.g. mailcow
+#   --job            which backup this is, e.g. mailcow; the metrics label
+#                    it as backup="mailcow" (not job=, which Prometheus
+#                    sets itself and would rename to exported_job)
 #   --name           name of this set, e.g. mailcow-2026-11-27-02-15-04
 #   --rotate-prefix  sets whose name starts with this take part in rotation
 #   --credentials    aws credentials file with a [default] profile
@@ -71,12 +73,14 @@ write_metrics() {
   tmp=$(mktemp "$METRICS_DIR/.offsite_backup.XXXXXX")
   {
     if [ "$ok" = 1 ]; then
-      echo "offsite_backup_last_success_timestamp_seconds{job=\"${JOB}\"} $(date +%s)"
-      echo "offsite_backup_last_size_bytes{job=\"${JOB}\"} ${size}"
+      echo "offsite_backup_last_success_timestamp_seconds{backup=\"${JOB}\"} $(date +%s)"
+      echo "offsite_backup_last_size_bytes{backup=\"${JOB}\"} ${size}"
     elif [ -f "$file" ]; then
-      grep -E '^offsite_backup_last_(success_timestamp_seconds|size_bytes)\{' "$file" || true
+      # Files written before the label was renamed still say job=.
+      grep -E '^offsite_backup_last_(success_timestamp_seconds|size_bytes)\{' "$file" \
+        | sed 's/{job=/{backup=/' || true
     fi
-    echo "offsite_backup_last_run_success{job=\"${JOB}\"} ${ok}"
+    echo "offsite_backup_last_run_success{backup=\"${JOB}\"} ${ok}"
   } > "$tmp"
   chmod 0644 "$tmp"
   mv "$tmp" "$file"
