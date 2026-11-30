@@ -24,11 +24,18 @@
 #
 # @param prune_duration The parameter prune_duration specifies the duration in days for which unused Docker resources will be retained before being pruned. Defaults to '30'.
 #
+# @param prune_anonymous_volumes Also remove, in the same nightly prune,
+# anonymous volumes that no container uses. Meant for CI runner hosts, where
+# job containers leave them behind. Volumes have no retention period:
+# prune_duration does not apply to them, and the anonymous volumes of a
+# stopped container removed by the system prune go in the same run. Named
+# volumes are never touched. Defaults to false.
+#
 # @groups network fixed_cidr, dns, dns_search, networks
 #
 # @groups compose compose_instances
 #
-# @groups storage docker_lib_dir, prune_duration
+# @groups storage docker_lib_dir, prune_duration, prune_anonymous_volumes
 #
 # @groups security insecure_registries
 #
@@ -50,7 +57,8 @@ class role::virtualization::docker (
   Hash[Eit_types::Domain, Hash]        $registry            = {},
   Boolean                              $upstream_repo       = true,
   String                               $cadvisor_image      = 'ghcr.io/google/cadvisor:0.56.2',
-  String                               $prune_duration      = '30'
+  String                               $prune_duration      = '30',
+  Boolean                              $prune_anonymous_volumes = false,
 ) inherits ::role::virtualization {
 
   $_allow_docker = lookup('common::network::firewall::allow_docker', Boolean, undef, false)

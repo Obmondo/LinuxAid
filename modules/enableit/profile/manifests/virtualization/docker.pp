@@ -11,6 +11,7 @@ class profile::virtualization::docker (
   Hash[Eit_types::Domain, Hash]        $registry            = $role::virtualization::docker::registry,
   Boolean                              $upstream_repo       = $role::virtualization::docker::upstream_repo,
   Optional[Eit_types::SimpleString]    $prune_duration      = $role::virtualization::docker::prune_duration,
+  Boolean                              $prune_anonymous_volumes = $role::virtualization::docker::prune_anonymous_volumes,
 ) {
 
   $__cadvisor_listen_port = 63392
@@ -194,9 +195,18 @@ class profile::virtualization::docker (
     }
   }
 
+  # docker system prune never removes volumes and refuses --volumes together
+  # with the until filter, so anonymous volumes (e.g. left behind by CI job
+  # containers) are pruned separately where enabled. The label limits that
+  # to anonymous volumes no container uses; named ones are never touched, and
+  # on Docker older than 23 it matches nothing.
+  $_volume_prune = if $prune_anonymous_volumes {
+    '; chronic docker volume prune --force --filter label=com.docker.volume.anonymous'
+  }
+
   profile::system::cron::job { 'regularly prune docker system':
     enable  => true,
-    command => "chronic docker system prune --all --force --filter until=$(( ${prune_duration} * 24 ))h",
+    command => "chronic docker system prune --all --force --filter until=$(( ${prune_duration} * 24 ))h${_volume_prune}",
     user    => 'root',
     hour    => 2,
     minute  => 5,
