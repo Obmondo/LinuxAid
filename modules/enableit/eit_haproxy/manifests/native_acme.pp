@@ -18,8 +18,9 @@
 #     one a minute, and dumps each to disk. It runs every 12 hours and on
 #     every haproxy start, so a new domain gets its cert right after the
 #     restart.
-#   - The placeholder is born expired (`days => -1`), so it is due on the
-#     first run.
+#   - The placeholder is set to 1 day validity (`days => 1`) so it expires
+#     within $renew_days and is due on the first run. OpenSSL 3.2+ rejects
+#     negative `-days` values with `Error: end date before start date`.
 #
 # Persistence to disk:
 #   - HAProxy 3.2 does NOT auto-write issued certs (verified against
@@ -83,19 +84,18 @@ class eit_haproxy::native_acme (
   $_managed_groups.each |$group_name, $opts| {
     $_safe = regsubst($group_name, /[^a-zA-Z0-9.-]/, '_', 'G')
 
-    # Self-signed placeholder cert + key. Born expired (days => -1) so
-    # haproxy-acme-renew.sh treats it as due on its first run.
+    # Self-signed placeholder cert + key. Valid for 1 day (`days => 1`) so
+    # it expires within $renew_days (30 days) and haproxy-acme-renew.sh treats
+    # it as due on its first run.
     #
-    # NOTE on days => -1: this works because the provider's CSR branch shells
-    # out to `openssl x509 -req -days <n> ...` which accepts negative values.
-    # The other branch (`openssl req -new -x509 -days <n> ...`, taken when no
-    # CSR is supplied) rejects non-positive days. Our wrapper always supplies
-    # a CSR, so we hit the accepting path.
+    # NOTE: OpenSSL 3.2+ rejects negative `-days` values (like `-1`) with
+    # `Error: end date before start date`. A 1-day validity passes OpenSSL date
+    # validation while still being immediately flagged for renewal.
     openssl::certificate::x509 { $_safe:
       ensure     => present,
       commonname => $opts['domains'][0],
       altnames   => $opts['domains'],
-      days       => -1,
+      days       => 1,
       base_dir   => $_acme_dir,
       key_size   => 4096,
       encrypted  => false,
