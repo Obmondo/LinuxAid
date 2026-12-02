@@ -24,6 +24,7 @@ When no role is selected:
 * [Mail Relay Host](./mail-relay.md)
 * [Mailcow Mail Server](./mailcow.md)
 * [WireGuard Mesh](./wireguard.md)
+* [Slurm HPC Cluster](./slurm.md)
 
 ### Host Management
 
