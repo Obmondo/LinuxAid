@@ -204,10 +204,6 @@ repository::mirror::default_configurations:
           - "universe"
           - "multiverse"
         dists:
-          - "focal"
-          - "focal-backports"
-          - "focal-security"
-          - "focal-updates"
           - "jammy"
           - "jammy-backports"
           - "jammy-security"
@@ -239,10 +235,6 @@ repository::mirror::default_configurations:
           - "universe"
           - "multiverse"
         dists:
-          - "focal"
-          - "focal-backports"
-          - "focal-security"
-          - "focal-updates"
           - "jammy"
           - "jammy-backports"
           - "jammy-security"
