@@ -52,6 +52,9 @@ class common::user_management::sshd (
     '/etc/ssh/ssh_host_rsa_key',
     '/etc/ssh/ssh_host_ecdsa_key',
   ],
+  Array[String] $pubkey_accepted_key_types = [
+    '+ssh-rsa',
+  ],
   Array[Eit_types::Ssh::Kexalgorithms] $kexalgorithms = [
     'curve25519-sha256@libssh.org',
     'ecdh-sha2-nistp521',

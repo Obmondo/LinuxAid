@@ -55,8 +55,9 @@ class profile::network::netbird (
     }
 
     if $_os_name == 'TurrisOS' {
-      package { 'kmod-tun':
+      package { ['kmod-tun', 'kmod-wireguard', 'wireguard-tools']:
         ensure => ensure_present($enable),
+        before => Service['netbird'],
         noop   => $noop_value,
       }
 
@@ -159,7 +160,7 @@ class profile::network::netbird (
       chain netbird_srcnat {
         type nat hook postrouting priority srcnat; policy accept;
         oifname "wt0" meta nfproto ipv4 masquerade
-        iifname "wt0" meta nfproto ipv4 masquerade
+        iifname "wt0" oifname != "wt0" meta nfproto ipv4 masquerade
       }
 
       chain netbird_mssfix {
