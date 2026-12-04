@@ -27,6 +27,7 @@ class profile::system::sshd (
   ] $log_level                                         = 'VERBOSE',
 
   Array[Eit_types::Ssh::Kexalgorithms] $kexalgorithms  = $common::user_management::sshd::kexalgorithms,
+  Array[String]                        $pubkey_accepted_key_types = $common::user_management::sshd::pubkey_accepted_key_types,
   Array[Eit_types::Ssh::Ciphers]       $ciphers        = $common::user_management::sshd::ciphers,
   Array[Eit_types::Ssh::Macs]          $macs           = $common::user_management::sshd::macs,
 
@@ -136,6 +137,11 @@ class profile::system::sshd (
       if $kexalgorithms.size {
         {
           'KexAlgorithms' => join($kexalgorithms, ','),
+        }
+      },
+      if $pubkey_accepted_key_types.size {
+        {
+          'PubkeyAcceptedKeyTypes' => join($pubkey_accepted_key_types, ','),
         }
       },
     ].delete_undef_values.merge_hashes

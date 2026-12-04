@@ -14,5 +14,6 @@ type Eit_types::Users = Hash[Eit_types::User, Struct[
     groups              => Optional[Array[Eit_types::Group]],
     purge_ssh_keys      => Optional[Boolean],
     ssh_authorized_keys => Optional[Array[Eit_types::Ssh_pubkey]],
+    locked              => Optional[Boolean],
     noop_value          => Optional[Boolean],
   }]]

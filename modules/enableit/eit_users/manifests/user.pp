@@ -14,6 +14,7 @@ define eit_users::user (
   Array[Eit_types::Group]             $groups              = [],
   Boolean                             $purge_ssh_keys      = true,
   Array[Eit_types::Ssh_pubkey]        $ssh_authorized_keys = [],
+  Boolean                             $locked              = false,
   Eit_types::Noop_Value               $noop_value          = undef,
 ) {
   # Make sure we don't try to set the homedir of root to `/home/root`, unless
@@ -52,6 +53,16 @@ define eit_users::user (
     require        => if $gid {
       Group[$gid]
     },
+  }
+
+  if $ensure == 'present' and !$locked {
+    exec { "eit_users_unlock_${name}":
+      command => "passwd -u ${name} || usermod -U ${name}",
+      path    => '/usr/bin:/usr/sbin:/bin:/sbin',
+      unless  => "awk -F: '\$1 == \"${name}\" {print \$2}' /etc/shadow | grep -vE '^[!*]'",
+      require => User[$title],
+      noop    => $noop_value,
+    }
   }
 
   $file_group = $gid ? {
