@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v1.1.6 - 2026-12-04
+#### Miscellaneous Chores
+- update rustdesk server package version to 1.8.8 - (056a0b9) - Sidharth Jawale
+- update rustdesk client package version to 1.5.3 - (1347e08) - Sidharth Jawale
+- update docs to mention rustdesk client correctly - (89f6762) - Sidharth Jawale
+
+- - -
+
 ## v1.1.5 - 2026-10-05
 #### Miscellaneous Chores
 - update rustdesk client package version to 1.5.0 - (d5c068b) - Sidharth Jawale

@@ -20,7 +20,7 @@
 
 ## Upstream References & Resources
 
-- **Upstream Project (GitHub)**: [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk)
+- **Rustdesk Client**: [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk)
 - **RustDesk Server Pro**: [rustdesk/rustdesk-server-pro](https://github.com/rustdesk/rustdesk-server-pro)
 - **Official Website**: [rustdesk.com](https://rustdesk.com)
 
@@ -42,10 +42,10 @@
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `rustdesk::client_enable` | `Boolean` | `false` | Whether to enable and manage the RustDesk client component. |
-| `rustdesk::client_version` | `SemVer` | `"1.5.0"` | The version of the RustDesk client to install. |
+| `rustdesk::client_version` | `SemVer` | `"1.5.3"` | The version of the RustDesk client to install. |
 | `rustdesk::client_extra_dependencies` | `Array[String]` | `[]` | Additional OS packages required for the client. |
 | `rustdesk::server_enable` | `Boolean` | `false` | Whether to enable and manage the RustDesk server components (`hbbs` / `hbbr`). |
-| `rustdesk::server_version` | `SemVer` | `"1.8.7"` | The version of the RustDesk server to install. |
+| `rustdesk::server_version` | `SemVer` | `"1.8.8"` | The version of the RustDesk server to install. |
 | `rustdesk::server_extra_dependencies` | `Array[String]` | `[]` | Additional OS packages required for the server. |
 
 ---
@@ -66,7 +66,7 @@
 ```puppet
 class { 'rustdesk':
   client_enable  => true,
-  client_version => '1.5.0',
+  client_version => '1.5.3',
   server_enable  => false,
 }
 ```
@@ -77,7 +77,7 @@ class { 'rustdesk':
 class { 'rustdesk':
   client_enable  => false,
   server_enable  => true,
-  server_version => '1.8.7',
+  server_version => '1.8.8',
 }
 ```
 
@@ -86,7 +86,7 @@ class { 'rustdesk':
 ```yaml
 ---
 rustdesk::client_enable: true
-rustdesk::client_version: '1.5.0'
+rustdesk::client_version: '1.5.3'
 rustdesk::server_enable: false
 ```
 
