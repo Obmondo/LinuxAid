@@ -475,7 +475,7 @@ mod 'jcpunk/vnc',
 
 mod 'obmondo/rustdesk',
     :git => 'https://github.com/Obmondo/puppet-rustdesk',
-    :ref => 'v1.1.5'
+    :ref => 'v1.1.6'
 
 mod 'obmondo/subversion',
     :git => 'https://github.com/Obmondo/puppet-subversion',
