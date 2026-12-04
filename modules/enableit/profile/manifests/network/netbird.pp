@@ -22,7 +22,8 @@
 #   Optional UDP port for mesh WireGuard firewall rule; undef skips the rule (see common::network::netbird).
 #
 # @param lan_masquerade
-#   TurrisOS only. Masquerade the router's LAN into the mesh (see common::network::netbird).
+#   TurrisOS only. Masquerade the router's LAN into the mesh and let mesh peers reach the LAN
+#   through fw4 (see common::network::netbird).
 #
 class profile::network::netbird (
   Boolean                 $enable         = $common::network::netbird::enable,
@@ -55,8 +56,9 @@ class profile::network::netbird (
     }
 
     if $_os_name == 'TurrisOS' {
-      package { 'kmod-tun':
+      package { ['kmod-tun', 'kmod-wireguard', 'wireguard-tools']:
         ensure => ensure_present($enable),
+        before => Service['netbird'],
         noop   => $noop_value,
       }
 
@@ -155,6 +157,8 @@ class profile::network::netbird (
 
   # fw4 loads /etc/nftables.d/*.nft into its own table on every start and reload
   if $_os_name == 'TurrisOS' {
+    # NAT only rewrites addresses; whether mesh traffic may cross the router is decided by the
+    # forward filter below.
     $_nft_chains = @(EOT)
       chain netbird_srcnat {
         type nat hook postrouting priority srcnat; policy accept;
@@ -183,6 +187,36 @@ class profile::network::netbird (
       validate_cmd => $_nft_check,
       noop         => $noop_value,
       notify       => Service['firewall'],
+    }
+
+    # wt0 is in no fw4 zone, so mesh -> LAN traffic falls through to fw4's global forward policy
+    # (REJECT by default), while LAN -> mesh passes via the lan zone's ACCEPT. An accept in another
+    # base chain can't override fw4's reject, so fw4 includes these rules at the top of its own
+    # forward chain.
+    $_nft_forward = @(EOT)
+      iifname "wt0" accept comment "netbird mesh -> local"
+      oifname "wt0" accept comment "local -> netbird mesh"
+      | EOT
+
+    # fw4 doesn't always ship the per-chain include directories
+    if $enable and $lan_masquerade {
+      file { ['/usr/share/nftables.d/chain-pre', '/usr/share/nftables.d/chain-pre/forward']:
+        ensure => directory,
+        owner  => 'root',
+        group  => 'root',
+        mode   => '0755',
+        noop   => $noop_value,
+      }
+    }
+
+    file { '/usr/share/nftables.d/chain-pre/forward/20-netbird.nft':
+      ensure  => ensure_file($enable and $lan_masquerade),
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0644',
+      content => $_nft_forward,
+      noop    => $noop_value,
+      notify  => Service['firewall'],
     }
 
     # A reload swaps the ruleset in place, the default restart flushes it first

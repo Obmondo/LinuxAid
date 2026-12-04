@@ -11,6 +11,9 @@
 # @param hostkeys Array of host key file paths.
 # Defaults to ['/etc/ssh/ssh_host_ed25519_key', '/etc/ssh/ssh_host_rsa_key', '/etc/ssh/ssh_host_ecdsa_key'].
 #
+# @param pubkey_accepted_key_types Array of PubkeyAcceptedKeyTypes entries, e.g. ['+ssh-rsa'].
+# Defaults to [], which leaves the OpenSSH default. Only written for OpenSSH 7.0 and newer.
+#
 # @param kexalgorithms Array of key exchange algorithms. Defaults include 'curve25519-sha256@libssh.org', 'ecdh-sha2-nistp521', etc.
 #
 # @param ciphers Array of cipher algorithms. Defaults include 'chacha20-poly1305@openssh.com', 'aes256-gcm@openssh.com', etc.
@@ -37,7 +40,7 @@
 #
 # @groups config client_options, match
 #
-# @groups crypto hostkeys, kexalgorithms, ciphers, macs
+# @groups crypto hostkeys, pubkey_accepted_key_types, kexalgorithms, ciphers, macs
 #
 # @groups subsystems subsystems
 #
@@ -52,6 +55,7 @@ class common::user_management::sshd (
     '/etc/ssh/ssh_host_rsa_key',
     '/etc/ssh/ssh_host_ecdsa_key',
   ],
+  Array[Eit_types::Ssh::Pubkey_accepted_key_types] $pubkey_accepted_key_types = [],
   Array[Eit_types::Ssh::Kexalgorithms] $kexalgorithms = [
     'curve25519-sha256@libssh.org',
     'ecdh-sha2-nistp521',

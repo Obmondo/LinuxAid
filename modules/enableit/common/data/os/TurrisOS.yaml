@@ -25,6 +25,8 @@ common::system::repo::manage: false
 common::user_management::authentication::sudo::manage: false
 common::system::dns::resolver: "dnsmasq"
 common::user_management::motd::enable: false
+common::user_management::sshd::pubkey_accepted_key_types:
+  - "+ssh-rsa"
 
 common::system::obmondo_admin::manage: true
 common::system::obmondo_admin::password: undef
