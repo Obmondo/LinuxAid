@@ -27,6 +27,7 @@ class profile::system::sshd (
   ] $log_level                                         = 'VERBOSE',
 
   Array[Eit_types::Ssh::Kexalgorithms] $kexalgorithms  = $common::user_management::sshd::kexalgorithms,
+  Array[Eit_types::Ssh::Pubkey_accepted_key_types] $pubkey_accepted_key_types = $common::user_management::sshd::pubkey_accepted_key_types,
   Array[Eit_types::Ssh::Ciphers]       $ciphers        = $common::user_management::sshd::ciphers,
   Array[Eit_types::Ssh::Macs]          $macs           = $common::user_management::sshd::macs,
 
@@ -136,6 +137,12 @@ class profile::system::sshd (
       if $kexalgorithms.size {
         {
           'KexAlgorithms' => join($kexalgorithms, ','),
+        }
+      },
+      # PubkeyAcceptedKeyTypes and its +/-/^ syntax need OpenSSH 7.0
+      if $pubkey_accepted_key_types.size and $_ssh_version >= SemVer('7.0.0') {
+        {
+          'PubkeyAcceptedKeyTypes' => join($pubkey_accepted_key_types, ','),
         }
       },
     ].delete_undef_values.merge_hashes

@@ -22,7 +22,9 @@
 #
 # @param lan_masquerade
 #   TurrisOS only. Masquerade the router's LAN into the mesh, so devices without a NetBird client
-#   reach NetBird peers as the router itself.
+#   reach NetBird peers as the router itself, and allow forwarding between the mesh and the LAN
+#   in fw4 so mesh peers can reach LAN devices. Mesh peers also need a NetBird network route for
+#   the LAN subnet with this router as the routing peer.
 #
 # @groups authentication setup_key, enable, noop_value.
 #

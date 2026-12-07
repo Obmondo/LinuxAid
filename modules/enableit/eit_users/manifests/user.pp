@@ -34,6 +34,13 @@ define eit_users::user (
     default   => [],
   }
 
+  # BusyBox adduser on TurrisOS leaves new accounts locked with `!`, and OpenSSH without PAM then
+  # refuses key logins too. `*` has no valid password but isn't treated as locked by sshd.
+  $_password = pick_default($password_hash, $facts['os']['name'] ? {
+    'TurrisOS' => '*',
+    default    => undef,
+  })
+
   user { $title:
     ensure         => $ensure,
     noop           => $noop_value,
@@ -43,7 +50,7 @@ define eit_users::user (
     shell          => $shell,
     home           => $_homedir,
     comment        => $realname,
-    password       => $password_hash,
+    password       => $_password,
     expiry         => $expiry,
     managehome     => false,
     system         => $system,
