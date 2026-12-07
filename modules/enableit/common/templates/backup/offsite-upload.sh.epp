@@ -230,6 +230,20 @@ rotate() {
       log "Removed old offsite backup $p"
     fi
   done
+
+  # Before this helper, each backup was a single flat object
+  # (<prefix><timestamp>.zip) at the top of the bucket. The loop above only
+  # sees sets (PRE lines), so those objects are never rotated out on their
+  # own - gitea's switchover left 3 of them, ~68GB, sitting in the bucket on
+  # atat. Only remove them once KEEP complete sets exist, so a flat object is
+  # never the only copy of anything.
+  [ "$(echo $complete | wc -w)" -ge "$KEEP" ] || return 0
+  local legacy
+  legacy=$(echo "$listing" | awk -v pre="$PREFIX" '$1 != "PRE" && index($4, pre) == 1 && $4 ~ /\.zip$/ {print $4}')
+  for p in $legacy; do
+    aws s3 rm "s3://$BUCKET_NAME/$p" --only-show-errors
+    log "Removed legacy offsite backup $p"
+  done
 }
 
 rc=0
