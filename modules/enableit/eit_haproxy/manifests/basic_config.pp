@@ -92,6 +92,16 @@ class eit_haproxy::basic_config (
     {}
   }
 
+  # httpclient.* only exists from HAProxy 2.5; older versions (e.g. 1.8 on EL8)
+  # refuse to start with an unknown global keyword. Prefer the installed version,
+  # fall back to the requested one; keep the option when neither is known.
+  $_effective_version = pick($facts.dig('haproxy_version'), $version)
+  $_httpclient_global_options = if $_effective_version =~ /^\d+(\.\d+)*/ and versioncmp(String($_effective_version), '2.5') < 0 {
+    {}
+  } else {
+    { 'httpclient.resolvers.prefer' => 'ipv4' }
+  }
+
   # Default copied from haproxy::params
   class { 'haproxy':
     package_ensure  => $version,
@@ -106,8 +116,7 @@ class eit_haproxy::basic_config (
       'daemon'                    => '',
       'stats'                     => 'socket /var/run/haproxy.sock mode 600 level admin',
       'tune.ssl.default-dh-param' => '2048',
-      'httpclient.resolvers.prefer' => 'ipv4',
-    } + $_ssl_options + $_native_acme_global_options,
+    } + $_httpclient_global_options + $_ssl_options + $_native_acme_global_options,
     defaults_options => {
       'log'     => 'global',
       'stats'   => 'enable',
@@ -475,15 +484,23 @@ class eit_haproxy::basic_config (
       }
     }
 
+    # Only emit the redirect when asked: an undef value still renders a bare
+    # 'http-request redirect' line, which HAProxy rejects as a fatal error.
+    $_redirect_options = if $value['force_https'] {
+      { 'http-request redirect' => 'scheme https code 301 unless { ssl_fc }' }
+    } else {
+      {}
+    }
+
     haproxy::listen { $key:
       mode             => $mode,
       bind             => $bind,
       options          => {
-        'option'                => 'tcplog',
-        'balance'               => 'roundrobin',
-        'http-request redirect' => if $value['force_https'] { 'scheme https code 301 unless { ssl_fc }' },
-        'server'                => $_servers,
-        'timeout'               => 'server 10m',
+        'option'  => 'tcplog',
+        'balance' => 'roundrobin',
+      } + $_redirect_options + {
+        'server'  => $_servers,
+        'timeout' => 'server 10m',
       },
       collect_exported => false,
     }
