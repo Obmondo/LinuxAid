@@ -206,7 +206,7 @@ upload_set() {
 # incomplete set newer than that stays until it ages out, so a run that is
 # still uploading is never removed from under itself.
 rotate() {
-  local listing prefixes complete keep_from p
+  local listing prefixes complete keep_from p failed
   if ! listing=$(aws s3 ls "s3://$BUCKET_NAME/"); then
     log "Error: could not list s3://$BUCKET_NAME/, skipping rotation."
     return 1
@@ -224,26 +224,41 @@ rotate() {
   keep_from=$(echo $complete | tr ' ' '\n' | sort | tail -n "$KEEP" | head -n 1)
   [ -n "$keep_from" ] || return 0
 
+  failed=0
   for p in $prefixes; do
     if [[ "$p" < "$keep_from" ]]; then
-      aws s3 rm "s3://$BUCKET_NAME/$p/" --recursive --only-show-errors
-      log "Removed old offsite backup $p"
+      if aws s3 rm "s3://$BUCKET_NAME/$p/" --recursive --only-show-errors; then
+        log "Removed old offsite backup $p"
+      else
+        log "Error: could not remove old offsite backup $p"
+        failed=1
+      fi
     fi
   done
 
-  # Before this helper, each backup was a single flat object
-  # (<prefix><timestamp>.zip) at the top of the bucket. The loop above only
-  # sees sets (PRE lines), so those objects are never rotated out on their
-  # own - gitea's switchover left 3 of them, ~68GB, sitting in the bucket on
-  # atat. Only remove them once KEEP complete sets exist, so a flat object is
-  # never the only copy of anything.
-  [ "$(echo $complete | wc -w)" -ge "$KEEP" ] || return 0
-  local legacy
-  legacy=$(echo "$listing" | awk -v pre="$PREFIX" '$1 != "PRE" && index($4, pre) == 1 && $4 ~ /\.zip$/ {print $4}')
-  for p in $legacy; do
-    aws s3 rm "s3://$BUCKET_NAME/$p" --only-show-errors
-    log "Removed legacy offsite backup $p"
-  done
+  # Top-level flat <prefix>*.zip objects predate this helper (it only ever
+  # writes sets under <prefix>/), so the loop above never touches them.
+  # Removed once KEEP complete sets exist, and only if older than
+  # keep_from - never the only copy of anything, and a hand-uploaded
+  # same-prefix zip newer than keep_from is left alone.
+  # TODO: once every bucket's legacy flat zips are confirmed gone (expect
+  # around 2027-02), this whole block is a no-op and safe to delete.
+  if [ "$(echo $complete | wc -w)" -ge "$KEEP" ]; then
+    local legacy
+    legacy=$(echo "$listing" | awk -v pre="$PREFIX" '$1 != "PRE" && index($4, pre) == 1 && $4 ~ /\.zip$/ {print $4}')
+    for p in $legacy; do
+      if [[ "${p%.zip}" < "$keep_from" ]]; then
+        if aws s3 rm "s3://$BUCKET_NAME/$p" --only-show-errors; then
+          log "Removed legacy offsite backup $p"
+        else
+          log "Error: could not remove legacy offsite backup $p"
+          failed=1
+        fi
+      fi
+    done
+  fi
+
+  return "$failed"
 }
 
 rc=0
