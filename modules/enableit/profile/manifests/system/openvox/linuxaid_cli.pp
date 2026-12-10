@@ -60,6 +60,14 @@ class profile::system::openvox::linuxaid_cli (
   $_security_exporter_host = lookup('common::monitor::exporter::security::listen_host', String, undef, '127.254.254.254')
   $_security_exporter_port = lookup('common::monitor::exporter::security::listen_port', Integer, undef, 63396)
 
+  # linuxaid-cli writes its metrics where node_exporter reads them; without node_exporter it
+  # gets no directory and writes none.
+  $_node_exporter = lookup('common::monitor::enable', Boolean, undef, true) and lookup('common::monitor::exporter::node::enable', Boolean, undef, false)
+  $_textfile_directory = $_node_exporter ? {
+    true    => lookup('common::monitor::exporter::node::textfile_directory', Stdlib::AbsolutePath),
+    default => undef,
+  }
+
   file { '/etc/default/linuxaid-cli':
     ensure  => file,
     mode    => '0644',
@@ -70,6 +78,7 @@ class profile::system::openvox::linuxaid_cli (
       'PUPPETPRIVKEY'          => $facts['hostprivkey'],
       'HOSTNAME'               => $trusted['certname'],
       'SECURITY_EXPORTER_URL'  => "http://${_security_exporter_host}:${_security_exporter_port}",
+      'TEXTFILE_COLLECTOR_DIR' => $_textfile_directory,
     }),
   }
 }

@@ -52,3 +52,4 @@ monitor::system::defaults:
   - monitor::system::dns
   - monitor::system::docker
   - monitor::system::backup
+  - monitor::system::update
