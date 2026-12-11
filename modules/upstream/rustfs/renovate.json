@@ -1,0 +1,60 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "custom.regex",
+    "github-actions"
+  ],
+  "semanticCommits": "enabled",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard"
+  },
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "reviewers": [
+    "ashish1099"
+  ],
+  "commitBody": "Signed-off-by: Sidharth Jawale <sidharth@obmondo.com>",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "RustFS container image version",
+      "managerFilePatterns": [
+        "/^data/common\\.yaml$/",
+        "/^README\\.md$/"
+      ],
+      "matchStrings": [
+        "(?:rustfs::version|\\bversion\\s*=>)[^\\n]*?(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "matchStringsStrategy": "any",
+      "depNameTemplate": "rustfs/rustfs",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": [
+        "rustfs/rustfs"
+      ],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": null,
+      "commitMessageTopic": "rustfs container image version",
+      "commitMessageExtra": "to {{newVersion}}",
+      "labels": [
+        "rustfs"
+      ]
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github actions",
+      "semanticCommitType": "ci"
+    }
+  ]
+}

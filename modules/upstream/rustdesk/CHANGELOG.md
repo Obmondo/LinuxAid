@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v1.2.0 - 2026-12-11
+#### Features
+- add renovate to automate updates - (fa4293a) - Sidharth Jawale
+#### Continuous Integration
+- (**deps**) update github actions - (78617be) - Sidharth Jawale
+#### Miscellaneous Chores
+- handle patch release - (243868e) - Sidharth Jawale
+- update rustdesk server package version to 1.8.8 - (03176e3) - Sidharth Jawale
+- update rustdesk client package version to 1.5.5 - (c012101) - Sidharth Jawale
+- update renovate configs - (1cb80bc) - Sidharth Jawale
+
+- - -
+
 ## v1.1.6 - 2026-12-04
 #### Miscellaneous Chores
 - update rustdesk server package version to 1.8.8 - (056a0b9) - Sidharth Jawale

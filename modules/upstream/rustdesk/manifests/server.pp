@@ -21,7 +21,7 @@
 #  
 # @example Install specific version  
 #   class { 'rustdesk::server':  
-#     version => '1.7.2',  
+#     version => '1.8.8',  
 #   }  
 #  
 # @example Disable server management  

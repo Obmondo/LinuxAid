@@ -31,16 +31,16 @@
 # @example Enable only the client with specific version  
 #   class { 'rustdesk':  
 #     client_enable  => true,  
-#     client_version => '1.4.4',  
+#     client_version => '1.5.5',  
 #     server_enable  => false,  
 #   }  
 #  
 # @example Enable both client and server with different versions  
 #   class { 'rustdesk':  
 #     client_enable  => true,  
-#     client_version => '1.4.4',  
+#     client_version => '1.5.5',  
 #     server_enable  => true,  
-#     server_version => '1.7.2',  
+#     server_version => '1.8.8',  
 #   }  
 #  
 # @example Basic usage with defaults  

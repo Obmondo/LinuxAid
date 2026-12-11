@@ -1,0 +1,124 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "custom.regex",
+    "github-actions"
+  ],
+  "semanticCommits": "enabled",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard"
+  },
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "reviewers": [
+    "ashish1099"
+  ],
+  "commitBody": "Signed-off-by: Sidharth Jawale <sidharth@obmondo.com>",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "RustDesk client version (client_version references)",
+      "managerFilePatterns": [
+        "/^data/common\\.yaml$/",
+        "/^README\\.md$/",
+        "/^REFERENCE\\.md$/",
+        "/^manifests/init\\.pp$/",
+        "/^spec/classes/rustdesk_spec\\.rb$/"
+      ],
+      "matchStrings": [
+        "client_version[^\\n]*?(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "matchStringsStrategy": "any",
+      "depNameTemplate": "rustdesk/rustdesk",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "RustDesk client version (bare version in client spec and client.pp example)",
+      "managerFilePatterns": [
+        "/^spec/classes/rustdesk_client_spec\\.rb$/",
+        "/^manifests/client\\.pp$/"
+      ],
+      "matchStrings": [
+        "'?version'?\\s*=>\\s*'(?<currentValue>\\d+\\.\\d+\\.\\d+)'",
+        "rustdesk-(?<currentValue>\\d+\\.\\d+\\.\\d+)-x86_64"
+      ],
+      "matchStringsStrategy": "any",
+      "depNameTemplate": "rustdesk/rustdesk",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "RustDesk server version (server_version references)",
+      "managerFilePatterns": [
+        "/^data/common\\.yaml$/",
+        "/^README\\.md$/",
+        "/^REFERENCE\\.md$/",
+        "/^manifests/init\\.pp$/",
+        "/^spec/classes/rustdesk_spec\\.rb$/"
+      ],
+      "matchStrings": [
+        "server_version[^\\n]*?(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "matchStringsStrategy": "any",
+      "depNameTemplate": "rustdesk/rustdesk-server-pro",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "RustDesk server version (bare version in server spec and server.pp example)",
+      "managerFilePatterns": [
+        "/^spec/classes/rustdesk_server_spec\\.rb$/",
+        "/^manifests/server\\.pp$/"
+      ],
+      "matchStrings": [
+        "'?version'?\\s*=>\\s*'(?<currentValue>\\d+\\.\\d+\\.\\d+)'"
+      ],
+      "matchStringsStrategy": "any",
+      "depNameTemplate": "rustdesk/rustdesk-server-pro",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": [
+        "rustdesk/rustdesk"
+      ],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": null,
+      "commitMessageTopic": "rustdesk client package version",
+      "commitMessageExtra": "to {{newVersion}}",
+      "labels": [
+        "rustdesk-client"
+      ]
+    },
+    {
+      "matchDepNames": [
+        "rustdesk/rustdesk-server-pro"
+      ],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": null,
+      "commitMessageTopic": "rustdesk server package version",
+      "commitMessageExtra": "to {{newVersion}}",
+      "labels": [
+        "rustdesk-server"
+      ]
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github actions",
+      "semanticCommitType": "ci"
+    }
+  ]
+}
