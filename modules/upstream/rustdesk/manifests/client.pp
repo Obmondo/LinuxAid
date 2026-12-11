@@ -21,7 +21,7 @@
 #  
 # @example Install specific version  
 #   class { 'rustdesk::client':  
-#     version => '1.4.4',  
+#     version => '1.5.5',  
 #   }  
 #  
 # @example Disable client management  

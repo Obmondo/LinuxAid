@@ -7,7 +7,7 @@ rustdesk::server::package_names:
   relay: rustdesk-server-hbbr
 
 rustdesk::client_enable: false
-rustdesk::client_version: 1.5.3
+rustdesk::client_version: 1.5.5
 rustdesk::client_dependencies:
   - "libxcb-randr0"
   - "libxdo3"
