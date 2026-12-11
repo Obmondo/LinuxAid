@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v1.2.0 - 2026-12-11
+#### Features
+- add renovate to automate updates - (fd4fcab) - Sidharth Jawale
+#### Continuous Integration
+- (**deps**) update github actions - (b889b73) - Sidharth Jawale
+#### Miscellaneous Chores
+- handle patch release - (e963a21) - Sidharth Jawale
+- update renovate configs - (3d0e168) - Sidharth Jawale
+
+- - -
+
 ## v1.1.3 - 2026-12-04
 #### Miscellaneous Chores
 - update rustfs container image version to 1.0.7 - (930f547) - Sidharth Jawale
