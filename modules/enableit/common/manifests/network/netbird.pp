@@ -13,7 +13,7 @@
 #   Link to netbird client releases page: https://github.com/netbirdio/netbird/releases
 #
 # @example Valid Netbird client version  
-#   version = "0.59.3"
+#   version = "0.85.0"
 #
 # @param wireguard_port
 #   Optional UDP port to allow for NetBird mesh WireGuard inbound (default 51820). Set to undef in Hiera (e.g. `~`)
