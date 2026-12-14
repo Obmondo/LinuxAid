@@ -1,0 +1,7 @@
+---
+# Dell publishes OpenManage (srvadmin-all, dell-system-update) for Ubuntu
+# only up to jammy, and dellhw_exporter needs its omreport, so leave the
+# exporter off here instead of failing every run.
+# https://linux.dell.com/repo/community/openmanage/
+common::monitor::exporter::dellhw::enable: false
+common::monitor::exporter::dellhw::manage_repo: false
