@@ -20,5 +20,8 @@ class common::monitor (
     if lookup('common::monitor::scom::manage', Boolean, undef, false) {
       include common::monitor::scom
     }
+    if lookup('common::monitor::osquery::enable', Boolean, undef, false) {
+      include common::monitor::osquery
+    }
   }
 }
