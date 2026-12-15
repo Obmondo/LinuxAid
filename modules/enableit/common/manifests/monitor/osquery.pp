@@ -5,7 +5,7 @@
 # kept stopped and disabled. osquery is only packaged for the Debian and RedHat
 # families; other systems are skipped.
 #
-# @param enable Whether to install osquery and write the query list. Defaults to false.
+# @param enable Whether to install osquery and write the query list. Defaults to true in the common module data.
 #
 # @param queries Named queries for the obmondo_osquery fact. Each has `sql`, and
 #   optionally `timeout` in seconds (default 10, at most 60) and `max_rows`

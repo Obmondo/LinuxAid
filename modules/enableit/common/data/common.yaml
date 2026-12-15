@@ -405,7 +405,7 @@ common::monitor::scom::manage: false
 common::monitor::scom::enable: false
 
 ## Osquery
-common::monitor::osquery::enable: false
+common::monitor::osquery::enable: true
 common::monitor::osquery::queries:
   listening_services:
     sql: >-
