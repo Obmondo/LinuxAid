@@ -362,7 +362,6 @@ common::monitor::prometheus::server::collect_scrape_jobs:
       - target_label: __address__
         replacement: 127.254.254.254:63315
   - job_name: systemd
-  - job_name: process
   - job_name: mtail
   - job_name: filestat
   - job_name: dns
