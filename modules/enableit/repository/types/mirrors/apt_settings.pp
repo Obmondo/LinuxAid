@@ -5,6 +5,8 @@ type Repository::Mirrors::Apt_Settings = Struct[{
   package_format => Optional[Enum['deb']],
   architectures  => Optional[Array[Enum['amd64', 'arm64', 'all']]],
   deb_sync_type  => Optional[Enum['debmirror']],
+  # debmirror --exclude regexes, e.g. '/linux-restricted-(modules|signatures)'
+  exclude        => Optional[Array[String]],
   dists          => Optional[Array[Enum[
     'focal',
     'focal-backports',

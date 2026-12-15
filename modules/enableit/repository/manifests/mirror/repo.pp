@@ -28,8 +28,9 @@ define repository::mirror::repo (
     fail("dist not supported (repo ${name})")
   }
 
-  if $exclude.size > 1 and $package_format != 'rpm' {
-    fail("exclude not supported (repo ${name})")
+  # rpm (wget) takes directory names, deb with debmirror takes --exclude regexes
+  if $exclude.size > 0 and $package_format == 'deb' and $deb_sync_type != 'debmirror' {
+    fail("exclude needs deb_sync_type debmirror (repo ${name})")
   }
 
   $_config_file = "${repo_config_dir}/${name}.repo_config"
