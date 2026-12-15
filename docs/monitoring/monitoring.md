@@ -37,7 +37,6 @@
 * [Ssacli](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexporternodessacli)
 * [Topprocesses](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexporternodetopprocesses)
 * [Ntp](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexporterntp)
-* [Process](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexporterprocess)
 * [Security](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexportersecurity)
 * [Systemd](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexportersystemd)
 * [Tcpshaker](https://github.com/Obmondo/LinuxAid/blob/master/modules/enableit/common/REFERENCE.md#commonmonitorexportertcpshaker)
@@ -53,7 +52,6 @@
   * iptables exporter
   * systemd exporter
   * mtail exporter
-  * process exporter
   ```
 
 * Exporter like cadvisor, haproxy will be loaded if the respective roles is selected or enabled manually via hiera file

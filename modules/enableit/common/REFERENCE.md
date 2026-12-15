@@ -55,7 +55,7 @@
 * [`common::monitor::exporter::node::ssacli`](#common--monitor--exporter--node--ssacli): Class for managing the common::monitor::exporter::node::ssacli
 * [`common::monitor::exporter::node::topprocesses`](#common--monitor--exporter--node--topprocesses): Class for managing the Topprocesses Prometheus exporter
 * [`common::monitor::exporter::ntp`](#common--monitor--exporter--ntp): Class for managing NTP Exporter
-* [`common::monitor::exporter::process`](#common--monitor--exporter--process): Class for managing the Prometheus process exporter
+* [`common::monitor::exporter::process`](#common--monitor--exporter--process): Class for removing the Prometheus process exporter
 * [`common::monitor::exporter::security`](#common--monitor--exporter--security): Prometheus Security Exporter
 * [`common::monitor::exporter::systemd`](#common--monitor--exporter--systemd): Class for managing Prometheus Systemd Exporter
 * [`common::monitor::exporter::tcpshaker`](#common--monitor--exporter--tcpshaker): Class for managing the Prometheus tcpshaker daemon mode / exporter
@@ -3480,39 +3480,21 @@ Default value: `'/metrics?target=ntp.ubuntu.com&protocol=4&duration=10s'`
 
 ### <a name="common--monitor--exporter--process"></a>`common::monitor::exporter::process`
 
-The IP and port to listen on, in 'IP:port' format. Defaults to '127.254.254.254:63388'.
+Delete this class, and its include in common::monitor::exporter, once every server has run it.
 
 #### Parameters
 
 The following parameters are available in the `common::monitor::exporter::process` class:
 
-* [`enable`](#-common--monitor--exporter--process--enable)
 * [`noop_value`](#-common--monitor--exporter--process--noop_value)
-* [`listen_address`](#-common--monitor--exporter--process--listen_address)
-
-##### <a name="-common--monitor--exporter--process--enable"></a>`enable`
-
-Data type: `Boolean`
-
-Whether to enable the exporter. Defaults to true.
-
-Default value: `true`
 
 ##### <a name="-common--monitor--exporter--process--noop_value"></a>`noop_value`
 
 Data type: `Eit_types::Noop_Value`
 
-Whether to perform noop operations. Defaults to false.
+Noop value for the removal. Defaults to $common::monitor::exporter::noop_value.
 
 Default value: `$common::monitor::exporter::noop_value`
-
-##### <a name="-common--monitor--exporter--process--listen_address"></a>`listen_address`
-
-Data type: `Eit_types::IPPort`
-
-
-
-Default value: `'127.254.254.254:63388'`
 
 ### <a name="common--monitor--exporter--security"></a>`common::monitor::exporter::security`
 

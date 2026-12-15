@@ -1,35 +1,62 @@
-# @summary Class for managing the Prometheus process exporter
+# @summary Class for removing the Prometheus process exporter
 #
-# @param noop_value Whether to perform noop operations. Defaults to false.
+# Delete this class, and its include in common::monitor::exporter, once every server has run it.
+#
+# @param noop_value Noop value for the removal. Defaults to $common::monitor::exporter::noop_value.
 #
 # @groups settings noop_value
 #
 class common::monitor::exporter::process (
   Eit_types::Noop_Value $noop_value = $common::monitor::exporter::noop_value,
 ) {
-  $listen_address = '127.254.254.254:63388'
-
-  class { 'prometheus::process_exporter':
-    package_name      => 'obmondo-process-exporter',
-    package_ensure    => ensure_latest(true),
-    service_enable    => true,
-    service_ensure    => ensure_service(true),
-    manage_service    => true,
-    init_style        => $facts['service_provider'],
-    restart_on_change => true,
-    tag               => $::trusted['certname'],
-    user              => process_exporter,
-    group             => process_exporter,
-    export_scrape_job => true,
-    scrape_port       => Integer($listen_address.split(':')[1]),
-    scrape_host       => $trusted['certname'],
-    extra_options     => "--web.listen-address=${listen_address}",
-    scrape_job_labels => { 'certname' => $::trusted['certname'] },
+  File {
+    noop => $noop_value,
   }
-  # NOTE: This is a daemon-reload, which will do a daemon-reload in noop mode.
-  # upstream module cant handle noop. (which is correct)
-  Exec <| tag == 'systemd-process-exporter.service-systemctl-daemon-reload' |> {
-    noop        => $noop_value,
-    subscribe   => File['/etc/systemd/system/process-exporter.service'],
-  } ~> Service['process-exporter']
+  Service {
+    noop => $noop_value,
+  }
+  Package {
+    noop => $noop_value,
+  }
+  User {
+    noop => $noop_value,
+  }
+  Group {
+    noop => $noop_value,
+  }
+  Exec {
+    noop => $noop_value,
+  }
+
+  # Stops and disables the service, then removes the unit file and reloads systemd
+  systemd::unit_file { 'process-exporter.service':
+    ensure => absent,
+    enable => false,
+    active => false,
+  }
+
+  # Only dpkg reports purged; yum and dnf would retry the purge every run, and zypper cannot purge
+  $_package_ensure = $facts['os']['family'] ? {
+    'Debian' => 'purged',
+    default  => 'absent',
+  }
+
+  package { 'obmondo-process-exporter':
+    ensure  => $_package_ensure,
+    require => Service['process-exporter.service'],
+  }
+
+  file { ['/etc/process-exporter.yaml', "${common::monitor::prometheus::env_file_path}/process-exporter"]:
+    ensure => absent,
+  }
+
+  user { 'process_exporter':
+    ensure  => absent,
+    require => Package['obmondo-process-exporter'],
+  }
+
+  group { 'process_exporter':
+    ensure  => absent,
+    require => User['process_exporter'],
+  }
 }
