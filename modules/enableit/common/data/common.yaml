@@ -417,7 +417,7 @@ common::monitor::osquery::queries:
     sql: >-
       SELECT u.username, count(*) AS sessions
       FROM processes p JOIN users u ON u.uid = p.uid
-      WHERE p.name IN ('sshd', 'sshd-session') AND p.uid != 0
+      WHERE p.name IN ('sshd', 'sshd-session') AND p.uid != 0 AND u.username != 'sshd'
       GROUP BY u.username ORDER BY u.username
 
 # Storage

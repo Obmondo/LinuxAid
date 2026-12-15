@@ -42,7 +42,7 @@ One entry per query:
 ## Default queries
 
 - `listening_services`: listening TCP and UDP ports, with the name, path and cgroup of the process behind each one.
-- `ssh_sessions`: SSH sessions per user. scp, sftp and command sessions count, root sessions don't.
+- `ssh_sessions`: SSH sessions per user. scp, sftp and command sessions count. Root sessions don't, and neither do connections that haven't logged in yet, which run as the `sshd` user.
 
 The SQL is in `modules/enableit/common/data/common.yaml`.
 
