@@ -117,6 +117,8 @@ lookup_options:
     merge: "unique"
   common::monitor::exporter::mtail::logs:
     merge: "unique"
+  common::monitor::osquery::queries:
+    merge: "hash"
   common::default::classes:
     merge: "unique"
   common::system::classes:
@@ -402,6 +404,21 @@ common::monitor::splunk::forwarder::enable: false
 ## Scom
 common::monitor::scom::manage: false
 common::monitor::scom::enable: false
+
+## Osquery
+common::monitor::osquery::enable: false
+common::monitor::osquery::queries:
+  listening_services:
+    sql: >-
+      SELECT DISTINCT lp.protocol, lp.family, lp.address, lp.port, p.name, p.path, p.cgroup_path
+      FROM listening_ports lp LEFT JOIN processes p ON lp.pid = p.pid
+      WHERE lp.port != 0 ORDER BY lp.port, lp.protocol, lp.address
+  ssh_sessions:
+    sql: >-
+      SELECT u.username, count(*) AS sessions
+      FROM processes p JOIN users u ON u.uid = p.uid
+      WHERE p.name IN ('sshd', 'sshd-session') AND p.uid != 0
+      GROUP BY u.username ORDER BY u.username
 
 # Storage
 common::storage::zfs::enable: false
