@@ -12,8 +12,4 @@ class eit_haproxy::install (
     ensure => $_package_ensure,
     notify => Service[$eit_haproxy::service_name],
   }
-
-  package { 'haproxyctl':
-    ensure => 'present',
-  }
 }
