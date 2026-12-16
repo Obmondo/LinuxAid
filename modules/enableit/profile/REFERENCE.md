@@ -3504,7 +3504,7 @@ Class for managing Netbird Agent
 ##### Valid Netbird client version
 
 ```puppet
-version = "0.59.3"
+version = "0.85.0"
 ```
 
 #### Parameters
