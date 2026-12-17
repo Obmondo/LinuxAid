@@ -1,11 +1,12 @@
 # @summary Class for installing the Wazuh agent and enrolling it with a Wazuh manager
 #
 # Wazuh then tracks the server's CIS checks, known CVEs, changed files and
-# security logs. The enrollment token holds the manager's address and CA
-# fingerprint, so a server needs no other setting. Servers without systemd are
-# skipped.
+# security logs. Servers without systemd are skipped.
 #
 # @param enable Whether to install and run the Wazuh agent. Defaults to false.
+#
+# @param manager Address of the Wazuh manager, the same one the enrollment token
+#   was created for. Required when enable is true.
 #
 # @param enrollment_token Enrollment token from the Wazuh manager, encrypted
 #   with eyaml. One token can enrol many servers until it expires. Required when
@@ -20,9 +21,10 @@
 #
 # @example Turn it on in hiera
 #   common::monitor::wazuh::enable: true
+#   common::monitor::wazuh::manager: wazuh.example.com
 #   common::monitor::wazuh::enrollment_token: ENC[PKCS7,...]
 #
-# @groups settings enable, version, noop_value
+# @groups settings enable, manager, version, noop_value
 #
 # @groups credentials enrollment_token, encrypt_params
 #
@@ -30,12 +32,13 @@
 #
 class common::monitor::wazuh (
   Boolean                      $enable           = false,
+  Optional[Stdlib::Host]       $manager          = undef,
   Optional[String[1]]          $enrollment_token = undef,
   Pattern[/\A\d+\.\d+\.\d+\z/] $version          = '5.0.0',
   Eit_types::Noop_Value        $noop_value       = $common::monitor::noop_value,
   Eit_types::Encrypt::Params   $encrypt_params   = ['enrollment_token'],
 ) {
-  confine($enable, !$enrollment_token, '`common::monitor::wazuh::enrollment_token` must be set to enable the Wazuh agent')
+  confine($enable, !($manager and $enrollment_token), '`common::monitor::wazuh::manager` and `common::monitor::wazuh::enrollment_token` must be set to enable the Wazuh agent')
 
   if $enable and $facts['init_system'] == 'systemd' {
     # apt also needs the package revision. yum, dnf and zypper match without it.
@@ -75,21 +78,27 @@ class common::monitor::wazuh (
       default: {}
     }
 
+    # Follows Wazuh's default config, with active response turned off. Enrolling
+    # rewrites the manager here if the token was created for another address.
+    file { '/var/ossec/etc/ossec.conf':
+      ensure  => file,
+      owner   => 'root',
+      group   => 'wazuh',
+      mode    => '0640',
+      content => epp('common/monitor/wazuh/ossec.conf.epp', {
+          manager    => $manager,
+          agent_name => $trusted['certname'],
+          os_family  => $facts['os']['family'],
+      }),
+      noop    => $noop_value,
+      require => Package['wazuh-agent'],
+      notify  => Service['wazuh-agent'],
+    }
+
     $_token_file = '/etc/obmondo/wazuh_enrollment_token'
 
     # An enrolled agent has its own key and needs no token.
     unless $facts['wazuh_agent_enrolled'] {
-      # Without a name here, the agent enrols under its host name.
-      file_line { 'wazuh-agent certname':
-        path    => '/var/ossec/etc/ossec.conf',
-        line    => "    <enrollment><agent_name>${trusted['certname']}</agent_name></enrollment>",
-        match   => '^\s*<enrollment><agent_name>',
-        after   => '^\s*<agent>\s*$',
-        noop    => $noop_value,
-        require => Package['wazuh-agent'],
-        before  => Service['wazuh-agent'],
-      }
-
       # strip drops the newline that `echo <token> | bin/eyaml.sh` encrypts too.
       file { $_token_file:
         ensure  => file,

@@ -6,7 +6,7 @@ LinuxAid can install the [Wazuh](https://wazuh.com) agent on your servers and en
 
 - **A Wazuh 5 manager** that the server can reach on TCP port 1517. Wazuh only supports an agent with [a manager of the same version or later](https://documentation.wazuh.com/current/installation-guide/wazuh-agent/wazuh-agent-package-linux.html).
 - **The `wazuh-agent` package** in the Obmondo package repository.
-- **An enrollment token** from the Wazuh dashboard, or from [the manager's command line](https://documentation.wazuh.com/current/user-manual/reference/tools/enrollment-tokens.html). It holds the manager's address and CA fingerprint, so there is nothing else to set. One token can enrol all your servers. By default, a token from the dashboard's wizard lasts one day and one from the command line 30 days.
+- **An enrollment token** from the Wazuh dashboard, or from [the manager's command line](https://documentation.wazuh.com/current/user-manual/reference/tools/enrollment-tokens.html). It holds the manager's CA fingerprint, so there is no certificate to copy. One token can enrol all your servers. By default, a token from the dashboard's wizard lasts one day and one from the command line 30 days.
 
 ## Turn it on
 
@@ -16,16 +16,19 @@ LinuxAid can install the [Wazuh](https://wazuh.com) agent on your servers and en
    echo "<token>" | ./bin/eyaml.sh
    ```
 
-2. Add it to hiera:
+2. Add it to hiera, with the manager's address that the token was created for:
 
    ```yaml
    common::monitor::wazuh::enable: true
+   common::monitor::wazuh::manager: wazuh.example.com
    common::monitor::wazuh::enrollment_token: ENC[PKCS7,...]
    ```
 
 The next Puppet run installs the agent and starts the `wazuh-agent` systemd service, which enrols the agent under the server's certname on its first start. A server that enrols after the token has expired needs a new one.
 
 The token sits in a file that only root can read, and the service empties that file as soon as it has started. The token is never passed as an argument or an environment variable, so it doesn't show up in `ps` or `pstree`.
+
+LinuxAid writes the agent's whole `ossec.conf`, so changes made by hand are lost. It follows Wazuh's default config, with active response turned off, so the manager can't run scripts on your servers.
 
 These resources follow `common::monitor::noop_value`, so they also apply on servers with a subscription that run in noop. Any other server in noop also needs `common::monitor::wazuh::noop_value: false`.
 

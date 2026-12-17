@@ -1,0 +1,147 @@
+<%- | String $manager, String $agent_name, String $os_family | -%>
+<!-- THIS FILE IS MANAGED BY OBMONDO. CHANGES WILL BE LOST. -->
+<ossec_config>
+  <agent>
+    <manager>
+      <endpoint><%= $manager %></endpoint>
+    </manager>
+    <enrollment>
+      <agent_name><%= $agent_name %></agent_name>
+    </enrollment>
+  </agent>
+
+  <!-- Signs of a rootkit -->
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <skip_nfs>yes</skip_nfs>
+    <ignore>/var/lib/containerd</ignore>
+    <ignore>/var/lib/docker/overlay2</ignore>
+  </rootcheck>
+
+  <!-- Inventory. The manager matches the packages with known CVEs. -->
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+    <users>yes</users>
+    <groups>yes</groups>
+    <services>yes</services>
+    <browser_extensions>yes</browser_extensions>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <integrity_interval>24h</integrity_interval>
+    </synchronization>
+  </wodle>
+
+  <!-- CIS checks -->
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <integrity_interval>24h</integrity_interval>
+    </synchronization>
+  </sca>
+
+  <!-- Changed files -->
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff type="sregex">^/etc/ssl/private/|^/etc/pki/tls/private/</nodiff>
+    <nodiff>/etc/shadow</nodiff>
+    <nodiff>/etc/shadow-</nodiff>
+    <nodiff>/etc/gshadow</nodiff>
+    <nodiff>/etc/gshadow-</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <integrity_interval>24h</integrity_interval>
+    </synchronization>
+  </syscheck>
+
+  <!-- Logs -->
+  <localfile>
+    <log_format>journald</log_format>
+    <location>journald</location>
+  </localfile>
+
+  <localfile>
+    <log_format>audit</log_format>
+    <location>/var/log/audit/audit.log</location>
+  </localfile>
+<%- if $os_family == 'Debian' { -%>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/dpkg.log</location>
+  </localfile>
+
+  <localfile>
+    <log_format>multi-line-regex</log_format>
+    <location>/var/log/apt/history.log</location>
+    <multiline_regex match="end" replace="wspace" timeout="120">^End-Date:</multiline_regex>
+  </localfile>
+<%- } elsif $os_family == 'RedHat' { -%>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/dnf.log</location>
+    <restrict>^\S+ (DDEBUG Command: |WARNING |ERROR |CRITICAL )</restrict>
+    <ignore>^\S+ DDEBUG Command: \S+( -\S+)* makecache\b</ignore>
+    <ignore>^\S+ WARNING (=+|WARNING:)\s*$</ignore>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/dnf.rpm.log</location>
+    <ignore>^\S+ INFO --- logging initialized ---\s*$</ignore>
+  </localfile>
+<%- } -%>
+
+  <!-- Off, so the manager can't run scripts on the server -->
+  <active-response>
+    <disabled>yes</disabled>
+    <ca_store>etc/wpk_root.pem</ca_store>
+    <ca_verification>yes</ca_verification>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
