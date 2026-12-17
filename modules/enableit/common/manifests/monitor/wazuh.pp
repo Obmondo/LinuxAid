@@ -92,6 +92,7 @@ class common::monitor::wazuh (
         after   => '^\s*<agent>\s*$',
         noop    => $noop_value,
         require => Package['wazuh-agent'],
+        before  => Service['wazuh-agent'],
       }
 
       # strip drops the newline that `echo <token> | bin/eyaml.sh` encrypts too.
@@ -102,19 +103,34 @@ class common::monitor::wazuh (
         mode    => '0600',
         content => $enrollment_token.strip.node_encrypt::secret,
         noop    => $noop_value,
+        before  => Service['wazuh-agent'],
       }
+    }
 
-      exec { 'wazuh-agent-auth':
-        command => "/var/ossec/bin/wazuh-agent-auth --token-file ${_token_file}",
-        unless  => 'test -s /var/ossec/etc/client.keys',
-        path    => '/usr/bin:/bin',
-        noop    => $noop_value,
-        require => [
-          File[$_token_file],
-          File_line['wazuh-agent certname'],
-        ],
-        notify  => Service['wazuh-agent'],
-      }
+    file { '/etc/systemd/system/wazuh-agent.service.d':
+      ensure => directory,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0755',
+      noop   => $noop_value,
+    }
+
+    # Enrols the agent when it starts without a key. The command only gets the
+    # path of the token file, so the token never shows in the process list.
+    $_enroll_override = @("EOT")
+      # THIS FILE IS MANAGED BY OBMONDO. CHANGES WILL BE LOST.
+      [Service]
+      ExecStartPre=/bin/sh -c 'test -s /var/ossec/etc/client.keys || /var/ossec/bin/wazuh-agent-auth --token-file ${_token_file}'
+      | EOT
+
+    file { '/etc/systemd/system/wazuh-agent.service.d/enroll.conf':
+      ensure  => file,
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0644',
+      content => $_enroll_override,
+      noop    => $noop_value,
+      before  => Service['wazuh-agent'],
     }
 
     service { 'wazuh-agent':
