@@ -77,13 +77,8 @@ class common::monitor::wazuh (
 
     $_token_file = '/etc/obmondo/wazuh_enrollment_token'
 
-    # The token can enrol more agents, so it is removed once this one has its key.
-    if $facts['wazuh_agent_enrolled'] {
-      file { $_token_file:
-        ensure => absent,
-        noop   => $noop_value,
-      }
-    } else {
+    # An enrolled agent has its own key and needs no token.
+    unless $facts['wazuh_agent_enrolled'] {
       # Without a name here, the agent enrols under its host name.
       file_line { 'wazuh-agent certname':
         path    => '/var/ossec/etc/ossec.conf',
@@ -115,12 +110,14 @@ class common::monitor::wazuh (
       noop   => $noop_value,
     }
 
-    # Enrols the agent when it starts without a key. The command only gets the
-    # path of the token file, so the token never shows in the process list.
+    # Enrols the agent when it starts without a key, then empties the token file,
+    # because the token can enrol more agents. The commands only get the path of
+    # the file, so the token never shows in the process list.
     $_enroll_override = @("EOT")
       # THIS FILE IS MANAGED BY OBMONDO. CHANGES WILL BE LOST.
       [Service]
       ExecStartPre=/bin/sh -c 'test -s /var/ossec/etc/client.keys || /var/ossec/bin/wazuh-agent-auth --token-file ${_token_file}'
+      ExecStartPost=/usr/bin/truncate --no-create --size=0 ${_token_file}
       | EOT
 
     file { '/etc/systemd/system/wazuh-agent.service.d/enroll.conf':

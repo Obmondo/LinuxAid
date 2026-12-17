@@ -23,9 +23,9 @@ LinuxAid can install the [Wazuh](https://wazuh.com) agent on your servers and en
    common::monitor::wazuh::enrollment_token: ENC[PKCS7,...]
    ```
 
-The next Puppet run installs the agent and starts the `wazuh-agent` systemd service, which enrols the agent under the server's certname on its first start. The run after that deletes the token from the server. A server that enrols after the token has expired needs a new one.
+The next Puppet run installs the agent and starts the `wazuh-agent` systemd service, which enrols the agent under the server's certname on its first start. A server that enrols after the token has expired needs a new one.
 
-The token sits in a file that only root can read. It is never passed as an argument or an environment variable, so it doesn't show up in `ps` or `pstree`.
+The token sits in a file that only root can read, and the service empties that file as soon as it has started. The token is never passed as an argument or an environment variable, so it doesn't show up in `ps` or `pstree`.
 
 These resources follow `common::monitor::noop_value`, so they also apply on servers with a subscription that run in noop. Any other server in noop also needs `common::monitor::wazuh::noop_value: false`.
 
