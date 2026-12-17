@@ -419,6 +419,9 @@ common::monitor::osquery::queries:
       WHERE p.name IN ('sshd', 'sshd-session') AND p.uid != 0 AND u.username != 'sshd'
       GROUP BY u.username ORDER BY u.username
 
+## Wazuh
+common::monitor::wazuh::enable: false
+
 # Storage
 common::storage::zfs::enable: false
 common::storage::nfs::enable: false
