@@ -23,5 +23,8 @@ class common::monitor (
     if lookup('common::monitor::osquery::enable', Boolean, undef, false) {
       include common::monitor::osquery
     }
+    if lookup('common::monitor::wazuh::enable', Boolean, undef, false) {
+      include common::monitor::wazuh
+    }
   }
 }

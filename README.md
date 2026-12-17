@@ -352,6 +352,7 @@ The [Getting Started guide](./docs/getting-started/README.md) covers installing 
 |---|---|
 | [Monitoring](./docs/monitoring/monitoring.md) | Kube Prometheus stack, Grafana, and alerting |
 | [Puppetboard](./docs/guides/puppetboard.md) | Web dashboard for OpenVox/Puppet |
+| [Wazuh Agent](./docs/guides/wazuh-agent.md) | CIS checks, CVEs and security logs sent to a Wazuh manager |
 | [OpenVAS Setup](./docs/openvas-setup-guide.md) | Greenbone vulnerability scanner deployment |
 | [ZFS Replication](./docs/guides/zfs-replication-using-sanoid.md) | Sanoid/Syncoid automated ZFS backup setup |
 
