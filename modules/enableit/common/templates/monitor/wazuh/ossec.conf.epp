@@ -1,4 +1,4 @@
-<%- | String $manager, String $agent_name, String $os_family | -%>
+<%- | String $manager, String $agent_name, Array[String] $groups, String $os_family | -%>
 <!-- THIS FILE IS MANAGED BY OBMONDO. CHANGES WILL BE LOST. -->
 <ossec_config>
   <agent>
@@ -7,6 +7,9 @@
     </manager>
     <enrollment>
       <agent_name><%= $agent_name %></agent_name>
+      <%- unless $groups.empty { -%>
+      <groups><%= $groups.join(',') %></groups>
+      <%- } -%>
     </enrollment>
   </agent>
 
