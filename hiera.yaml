@@ -4,7 +4,7 @@ version: 5
 defaults:
   # relative path as per puppetserver on k8s, defaulting to main branch
   # in case of opensource the customer_id will be empty
-  datadir: ../../hiera-data/enableit/wazuh_atat_mailserver
+  datadir: ../../hiera-data/%{hiera_datapath}
   lookup_key: eyaml_lookup_key
   options:
     pkcs7_private_key: /etc/puppetlabs/puppet/eyaml/keys/private_key.pkcs7.pem
