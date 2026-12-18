@@ -12,6 +12,12 @@
 #   with eyaml. One token can enrol many servers until it expires. Required when
 #   enable is true.
 #
+# @param groups Wazuh agent groups the agent enrols into, for example the
+#   customer and the kind of server. Each group must already exist on the
+#   manager, or the enrolment is refused. Only used when the agent enrols: to
+#   move an enrolled agent, change its groups in the Wazuh dashboard or API.
+#   Defaults to no group, which puts the agent in the manager's default group.
+#
 # @param version Version of wazuh-agent to install and pin. Keep it at or below
 #   the manager's version: Wazuh doesn't support an agent newer than its manager.
 #
@@ -23,8 +29,9 @@
 #   common::monitor::wazuh::enable: true
 #   common::monitor::wazuh::manager: wazuh.example.com
 #   common::monitor::wazuh::enrollment_token: ENC[PKCS7,...]
+#   common::monitor::wazuh::groups: ['acme', 'webservers']
 #
-# @groups settings enable, manager, version, noop_value
+# @groups settings enable, manager, groups, version, noop_value
 #
 # @groups credentials enrollment_token, encrypt_params
 #
@@ -34,6 +41,8 @@ class common::monitor::wazuh (
   Boolean                      $enable           = false,
   Optional[Stdlib::Host]       $manager          = undef,
   Optional[String[1]]          $enrollment_token = undef,
+  # Wazuh's own rule for group names: not ".", ".." or "all".
+  Array[Pattern[/\A(?!(\.{1,2}|all)\z)[A-Za-z0-9._-]+\z/]] $groups = [],
   Pattern[/\A\d+\.\d+\.\d+\z/] $version          = '5.0.0',
   Eit_types::Noop_Value        $noop_value       = $common::monitor::noop_value,
   Eit_types::Encrypt::Params   $encrypt_params   = ['enrollment_token'],
@@ -88,6 +97,7 @@ class common::monitor::wazuh (
       content => epp('common/monitor/wazuh/ossec.conf.epp', {
           manager    => $manager,
           agent_name => $trusted['certname'],
+          groups     => $groups.unique,
           os_family  => $facts['os']['family'],
       }),
       noop    => $noop_value,
