@@ -20,6 +20,10 @@
 * [`monitor::system`](#monitor--system): Class for managing the Obmondo system monitoring
 * [`monitor::system::cpu`](#monitor--system--cpu): Class for monitoring system CPU usage
 * [`monitor::system::disk`](#monitor--system--disk): Class for managing disk monitoring
+* [`monitor::system::disk::fillingup`](#monitor--system--disk--fillingup): Class for alerting when a filesystem is predicted to fill up
+* [`monitor::system::disk::mount`](#monitor--system--disk--mount): Class for alerting when a filesystem mount disappears
+* [`monitor::system::disk::mountpoint_readonly`](#monitor--system--disk--mountpoint_readonly): Class for alerting when / or /home is mounted read-only
+* [`monitor::system::disk::nfs_device_error`](#monitor--system--disk--nfs_device_error): Class for alerting on unreachable or hung NFS mounts
 * [`monitor::system::disk::usage`](#monitor--system--disk--usage): Class for monitoring disk usage
 * [`monitor::system::dns`](#monitor--system--dns): Class for monitoring DNS resolution
 * [`monitor::system::docker`](#monitor--system--docker): Class for Docker monitoring
@@ -322,6 +326,114 @@ Default value: `undef`
 ### <a name="monitor--system--disk"></a>`monitor::system::disk`
 
 Class for managing disk monitoring
+
+### <a name="monitor--system--disk--fillingup"></a>`monitor::system::disk::fillingup`
+
+Class for alerting when a filesystem is predicted to fill up
+
+#### Parameters
+
+The following parameters are available in the `monitor::system::disk::fillingup` class:
+
+* [`enable`](#-monitor--system--disk--fillingup--enable)
+* [`disable`](#-monitor--system--disk--fillingup--disable)
+
+##### <a name="-monitor--system--disk--fillingup--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to alert when a filesystem is predicted to fill up within 2 days. Defaults to true.
+
+Default value: `true`
+
+##### <a name="-monitor--system--disk--fillingup--disable"></a>`disable`
+
+Data type: `Monitor::Disable`
+
+Optional disable parameter for the monitor. Defaults to undef.
+
+Default value: `undef`
+
+### <a name="monitor--system--disk--mount"></a>`monitor::system::disk::mount`
+
+Class for alerting when a filesystem mount disappears
+
+#### Parameters
+
+The following parameters are available in the `monitor::system::disk::mount` class:
+
+* [`enable`](#-monitor--system--disk--mount--enable)
+* [`disable`](#-monitor--system--disk--mount--disable)
+
+##### <a name="-monitor--system--disk--mount--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to alert when a previously present mount is no longer mounted. Defaults to true.
+
+Default value: `true`
+
+##### <a name="-monitor--system--disk--mount--disable"></a>`disable`
+
+Data type: `Monitor::Disable`
+
+Optional disable parameter for the monitor. Defaults to undef.
+
+Default value: `undef`
+
+### <a name="monitor--system--disk--mountpoint_readonly"></a>`monitor::system::disk::mountpoint_readonly`
+
+Class for alerting when / or /home is mounted read-only
+
+#### Parameters
+
+The following parameters are available in the `monitor::system::disk::mountpoint_readonly` class:
+
+* [`enable`](#-monitor--system--disk--mountpoint_readonly--enable)
+* [`disable`](#-monitor--system--disk--mountpoint_readonly--disable)
+
+##### <a name="-monitor--system--disk--mountpoint_readonly--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to alert when / or /home is in read-only mode. Defaults to true.
+
+Default value: `true`
+
+##### <a name="-monitor--system--disk--mountpoint_readonly--disable"></a>`disable`
+
+Data type: `Monitor::Disable`
+
+Optional disable parameter for the monitor. Defaults to undef.
+
+Default value: `undef`
+
+### <a name="monitor--system--disk--nfs_device_error"></a>`monitor::system::disk::nfs_device_error`
+
+Class for alerting on unreachable or hung NFS mounts
+
+#### Parameters
+
+The following parameters are available in the `monitor::system::disk::nfs_device_error` class:
+
+* [`enable`](#-monitor--system--disk--nfs_device_error--enable)
+* [`disable`](#-monitor--system--disk--nfs_device_error--disable)
+
+##### <a name="-monitor--system--disk--nfs_device_error--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to alert when an NFS mount is unreachable or hung. Defaults to true.
+
+Default value: `true`
+
+##### <a name="-monitor--system--disk--nfs_device_error--disable"></a>`disable`
+
+Data type: `Monitor::Disable`
+
+Optional disable parameter for the monitor. Defaults to undef.
+
+Default value: `undef`
 
 ### <a name="monitor--system--disk--usage"></a>`monitor::system::disk::usage`
 
