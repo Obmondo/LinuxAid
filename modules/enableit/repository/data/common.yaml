@@ -82,7 +82,7 @@ repository::mirror::default_configurations:
       all:
         enable: false
         mirror_url: "https://download.docker.com/linux/ubuntu"
-        dists: ["focal", "jammy", "noble", "resolute"]
+        dists: ["jammy", "noble", "resolute"]
         architectures: ["amd64"]
         sections: ["stable"]
         repodir: "docker/apt"
@@ -102,16 +102,6 @@ repository::mirror::default_configurations:
   microsoft:
     apt:
       enable: false
-      focal:
-        enable: false
-        mirror_url: "https://packages.microsoft.com/ubuntu/20.04/prod"
-        dists: ["focal"]
-        architectures: ["amd64"]
-        sections: ["main"]
-        repodir: "microsoft/apt/focal"
-        package_format: "deb"
-        key_ids:
-          - "BC528686B50D79E339D3721CEB3E94ADBE1229CF"
       jammy:
         enable: false
         mirror_url: "https://packages.microsoft.com/ubuntu/22.04/prod"
