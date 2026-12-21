@@ -32,6 +32,18 @@ LinuxAid writes the agent's whole `ossec.conf`, so changes made by hand are lost
 
 These resources follow `common::monitor::noop_value`, so they also apply on servers with a subscription that run in noop. Any other server in noop also needs `common::monitor::wazuh::noop_value: false`.
 
+## Groups
+
+Agents can join [agent groups](https://documentation.wazuh.com/current/user-manual/agent/agent-management/grouping-agents.html) when they enrol, for example one for the customer and one for the kind of server. Groups let you filter the Wazuh dashboard, give a group its own settings, and limit who sees which agents.
+
+```yaml
+common::monitor::wazuh::groups: ['acme', 'webservers']
+```
+
+Each group must exist on the manager before an agent enrols into it, or the manager refuses the enrolment. Create it in the Wazuh dashboard under **Agents management > Groups**, or with `POST /groups` on the Wazuh API.
+
+The groups only take effect when the agent enrols. To move an agent that is already enrolled, change its groups in the dashboard or with `PUT /agents/group` on the API.
+
 ## Check it
 
 ```sh
