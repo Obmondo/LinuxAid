@@ -58,6 +58,20 @@ class common::backup::db::pgsql (
     mode   => '0555',
   }
 
+  # The script runs as the backup user, which can't create files in the textfile
+  # directory, so create it here and let the script overwrite it.
+  $_metrics = lookup('common::monitor::exporter::node::enable', Boolean, undef, false)
+  $_textfile_directory = lookup('common::monitor::exporter::node::textfile_directory', Stdlib::AbsolutePath)
+  $_metrics_file = "${_textfile_directory}/pgsql_backup.prom"
+
+  if $_metrics {
+    file { $_metrics_file:
+      ensure => ensure_file($enable),
+      owner  => $backup_user,
+      mode   => '0644',
+    }
+  }
+
   # NOTE: `ignore_tables` is handled by the script
   # backup user is `postgres` since that is the default user.
   cron::daily { 'backup_pgsql':
@@ -76,6 +90,7 @@ class common::backup::db::pgsql (
     'KEEP_DAYS'           => $backup_retention,
     'BACKUP_DIR'          => $dump_dir,
     'PGSQL_IGNORE_TABLES' => $ignore_tables,
+    'METRICS_FILE'        => if $_metrics { $_metrics_file } else { '' },
   }
   $env_file = "${common::backup::conf_dir}/pgsql/backup.env"
   functions::create_ini_file($env_file, $env, {
