@@ -344,6 +344,11 @@ Bond=${_name}
     'common::network::netbird'.contain
   }
 
+  # Contained even when disabled, so that disabling it removes the cron job
+  if $facts['os']['name'] == 'TurrisOS' {
+    'common::network::turris_dns'.contain
+  }
+
   if lookup('common::network::tcpshaker::enable', Boolean, undef, false) {
     'common::network::tcpshaker'.contain
   }
