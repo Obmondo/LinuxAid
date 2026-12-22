@@ -35,6 +35,12 @@ class monitor::system::service::down (
     tag     => $::trusted['certname'],
   }
   $blacklist.each |$_service| {
+    # A regex here would be exported as a literal label value and never match.
+    # Backslash is allowed: systemd escapes characters in unit names, e.g. '\x2d'.
+    if $_service =~ /[*?^$\[\]()|+]/ {
+      warning("monitor::system::service::down::blacklist entry '${_service}' looks like a regex and is ignored. Use monitor::system::service::down::blacklist_regex instead.")
+      next()
+    }
     $_service_name = if $_service.match(/\.service$/) {
       $_service
     } else {
