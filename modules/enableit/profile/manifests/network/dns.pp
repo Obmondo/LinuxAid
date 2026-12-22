@@ -1,9 +1,9 @@
-# @summary Keep DNS working on TurrisOS routers without Puppet (see common::network::turris_dns)
-class profile::network::turris_dns (
-  Boolean               $enable     = $common::network::turris_dns::enable,
-  String[1]             $forwarder  = $common::network::turris_dns::forwarder,
-  Boolean               $dnssec     = $common::network::turris_dns::dnssec,
-  Eit_types::Noop_Value $noop_value = $common::network::turris_dns::noop_value,
+# @summary Keep the DNS forwarding of a router working without Puppet (see common::network::dns)
+class profile::network::dns (
+  Boolean               $enable     = $common::network::dns::enable,
+  String[1]             $forwarder  = $common::network::dns::forwarder,
+  Boolean               $dnssec     = $common::network::dns::dnssec,
+  Eit_types::Noop_Value $noop_value = $common::network::dns::noop_value,
 ) {
   $_script = '/usr/sbin/turris-dns-repair'
 

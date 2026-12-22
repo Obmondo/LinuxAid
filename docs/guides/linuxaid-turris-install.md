@@ -162,8 +162,8 @@ Before starting, ensure you have:
     > NOTE: This manual setup is only needed for the first installation. Afterwards LinuxAid checks the DNS settings every 5 minutes, sets them back to `Cloudflare (TLS)` with DNSSEC if they changed, and restarts the resolver if lookups fail while the uplink works. DNS changes made in reForis are therefore reverted. To use another forwarder, or to manage DNS by hand, set this in Hiera:
     >
     > ```yaml
-    > common::network::turris_dns::forwarder: 41_quad9_unfiltered # a file name in /etc/resolver/dns_servers, without .conf
-    > common::network::turris_dns::enable: false # only to manage DNS by hand
+    > common::network::dns::forwarder: 41_quad9_unfiltered # a file name in /etc/resolver/dns_servers, without .conf
+    > common::network::dns::enable: false # only to manage DNS by hand
     > ```
 
     1. Open your terminal (or Powershell) and connect to your TurrisOS router as the `root` user using the router's IPv4 address:
