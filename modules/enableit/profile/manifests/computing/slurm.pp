@@ -182,6 +182,24 @@ class profile::computing::slurm (
     }
   }
 
+  # Alert when a daemon this node should run is not active, including the case
+  # where it was never enabled and so did not come back after a reboot. The
+  # service-down alert only covers units in the failed state.
+  if $enable {
+    $_slurm_daemons = ['munge'] + [
+      if $slurmctld { 'slurmctld' },
+      if $slurmdbd  { 'slurmdbd' },
+      if $slurmd    { 'slurmd' },
+    ].filter |$d| { $d =~ NotUndef }
+
+    $_slurm_daemons.each |$daemon| {
+      @@monitor::alert { "monitor::system::slurm::${daemon}_down":
+        enable => true,
+        tag    => $::trusted['certname'],
+      }
+    }
+  }
+
   if $enable {
     $_slurm_locked_packages = ['slurm'] + [
       if $slurmctld { 'slurm-slurmctld' },
