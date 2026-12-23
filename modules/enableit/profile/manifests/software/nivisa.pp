@@ -81,6 +81,32 @@ class profile::software::nivisa (
     refreshonly => true,
   }
 
+  # The NI dkms packages declare BUILD_DEPENDS as one space-separated string,
+  # e.g. BUILD_DEPENDS[0]="nikal nipalk ". dkms 3.5 and later treat each array
+  # element as one module name, so the build aborts with "missing
+  # BUILD_DEPENDS" and after a kernel update the new kernel has no NI modules.
+  # dkms sources /etc/dkms/<module>.conf after the vendor dkms.conf, so set
+  # BUILD_DEPENDS there as a proper array. These files survive NI package
+  # updates, and the dkms run on each kernel install picks them up.
+  $_ni_dkms_build_depends = {
+    'nipalk'   => ['nikal'],
+    'niorbk'   => ['nikal', 'nipalk'],
+    'nidimk'   => ['nikal', 'niorbk', 'nipalk'],
+    'nimdbgk'  => ['nikal', 'niorbk', 'nipalk'],
+    'nimxdfk'  => ['nikal', 'nimdbgk', 'niorbk', 'nipalk'],
+    'nipxirmk' => ['nidimk', 'nikal', 'nimdbgk', 'niorbk', 'nipalk'],
+    'NiViPciK' => ['nikal', 'nipalk'],
+  }
+
+  $_ni_dkms_build_depends.each |$_module, $_build_depends| {
+    file { "/etc/dkms/${_module}.conf":
+      ensure  => 'file',
+      content => "BUILD_DEPENDS=(${_build_depends.join(' ')})\n",
+      require => Package['dkms'],
+      notify  => Exec['DKMS autoinstall for NI-VISA kernel modules'],
+    }
+  }
+
   [
     'nipxirmk',
     'nimxdfk',
