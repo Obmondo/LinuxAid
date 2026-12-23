@@ -7,7 +7,7 @@
 #
 class profile::computing::slurm (
   Boolean                        $enable                  = $::role::computing::slurm::enable,
-  Boolean                        $noop_value              = true,
+  Boolean                        $noop_value              = $::role::computing::slurm::noop_value,
   Eit_types::SimpleString        $interface               = $::role::computing::slurm::interface,
   Array[Eit_types::IPCIDR]       $node_cidrs              = $::role::computing::slurm::node_cidrs,
   Eit_types::Version             $slurm_version           = $::role::computing::slurm::slurm_version,
@@ -142,6 +142,15 @@ class profile::computing::slurm (
     cgroup_constrainswapspace => false,
 
     *                         => $_munge_key,
+  }
+
+  # The daemon services come from the upstream slurm module, which has no
+  # noop parameter. Apply our noop_value to them, so nodes that otherwise run in
+  # noop mode can still have the daemons enforced running and enabled. Without
+  # this, a service started by hand but never enabled (package presets are
+  # disabled on RHEL) stays down after the next reboot.
+  Service <| title == 'munge' or title == 'slurmd' or title == 'slurmctld' or title == 'slurmdbd' |> {
+    noop => $noop_value,
   }
 
   if $enable and $slurmctld {

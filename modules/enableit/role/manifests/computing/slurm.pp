@@ -41,7 +41,9 @@
 #
 # @param encrypt_params The list of params, which needs to be encrypted
 #
-# @param noop_value The noop value.
+# @param noop_value Noop value for slurm_web and the munge/slurmd/slurmctld/slurmdbd
+#   services. Set to false to enforce them on nodes running in noop mode.
+#   Defaults to true.
 #
 # @param jwt_key Secret key for signing JSON Web Tokens securely.
 #
