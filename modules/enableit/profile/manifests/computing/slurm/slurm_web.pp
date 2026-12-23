@@ -93,7 +93,7 @@
 #
 class profile::computing::slurm::slurm_web (
   Boolean                     $enable     = $::role::computing::slurm::slurm_web,
-  Boolean                     $noop_value = $::role::computing::slurm::noop_value,
+  Eit_types::Noop_Value       $noop_value = $::role::computing::slurm::noop_value,
   Optional[Eit_Files::Source] $jwt_key    = $::role::computing::slurm::jwt_key,
   Eit_types::Slurm::Agent     $agent      = $::role::computing::slurm::slurm_agent,
   Eit_types::Slurm::Gateway   $gateway    = $::role::computing::slurm::slurm_gateway,
