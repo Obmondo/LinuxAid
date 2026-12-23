@@ -2,9 +2,18 @@
 class profile::logging::logrotate (
   Eit_types::Common::Logging::Logrotate::Rules $rules       = $::common::logging::logrotate::rules,
   Hash                                         $adv_options = {},
+  Eit_types::Noop_Value                        $noop_value  = $common::logging::logrotate::noop_value,
 
   Enum['cron', 'service'] $__scheduling_method = 'cron',
 ) {
+
+  File {
+    noop => $noop_value,
+  }
+
+  Package {
+    noop => $noop_value,
+  }
 
   # The condition should be that if we are using SUSE OS, the logrotate group must be set to root.
   if $facts['os']['family'] == 'Suse' {
@@ -30,6 +39,7 @@ class profile::logging::logrotate (
 
   class { '::logrotate':
     ensure              => 'latest',
+    noop                => $noop_value,
     purge_configdir     => false,
     config              => {
       # logrotate will complain loudly if the log dir is writable by groups
@@ -46,7 +56,8 @@ class profile::logging::logrotate (
 
   $rules.each |$_name, $_config| {
     logrotate::rule { $_name:
-      * => $_config,
+      noop => $noop_value,
+      *    => $_config,
     }
   }
 
@@ -82,6 +93,7 @@ class profile::logging::logrotate (
   # remove OS packaged logrotate cron job
   logrotate::rule { 'logrotate-log':
     ensure        => 'present',
+    noop          => $noop_value,
     path          => '/var/log/logrotate.log',
     rotate_every  => 'month',
     rotate        => 6,
@@ -92,6 +104,7 @@ class profile::logging::logrotate (
 
   logrotate::rule { 'rsyslog':
     ensure        => 'present',
+    noop          => $noop_value,
     path          => [
       '/var/log/auth.log',
       '/var/log/cron',
@@ -120,8 +133,12 @@ class profile::logging::logrotate (
     create_mode   => '0640',
   }
 
+  # Distro rsyslog ships /etc/logrotate.d/syslog for the same files as the
+  # rsyslog rule above; logrotate then fails with "duplicate log entry".
+  # Package updates re-create it, so it must be removed on every run.
   logrotate::rule { 'syslog':
     ensure => 'absent',
+    noop   => $noop_value,
   }
 
 }
