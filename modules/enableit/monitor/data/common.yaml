@@ -2,6 +2,8 @@
 lookup_options:
   monitor::system::service::down::blacklist:
     merge: unique
+  monitor::system::service::down::blacklist_regex:
+    merge: unique
 
 monitor::system::disk::exclude_type:
   - "cgroup"

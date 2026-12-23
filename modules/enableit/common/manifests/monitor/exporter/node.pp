@@ -83,6 +83,18 @@ class common::monitor::exporter::node (
     if $systemd { 'systemd' },
   ].delete_undef_values
 
+  # Units matching monitor::system::service::down::blacklist_regex are dropped by
+  # the systemd collector, so the service down alert never sees them. PromQL can
+  # only match the exact-name blacklist, hence this is done in the exporter.
+  # The flag replaces node_exporter's default exclude, so that is kept first.
+  $_unit_exclude_regex = lookup('monitor::system::service::down::blacklist_regex', Array[Monitor::Unit_regex], 'unique', [])
+  $_unit_exclude = if $systemd and $_init_style == 'systemd' and !$_unit_exclude_regex.empty {
+    $_pattern = (['.+[.](automount|device|mount|scope|slice)'] + $_unit_exclude_regex).join('|')
+    " --collector.systemd.unit-exclude=${_pattern}"
+  } else {
+    ''
+  }
+
   class { 'prometheus::node_exporter':
     package_name      => $_package_name,
     version           => $version,
@@ -94,7 +106,7 @@ class common::monitor::exporter::node (
     user              => 'node_exporter',
     group             => 'node_exporter',
     export_scrape_job => ! $enable,
-    extra_options     => "--collector.textfile.directory=${textfile_directory} --web.listen-address=${listen_address}",
+    extra_options     => "--collector.textfile.directory=${textfile_directory} --web.listen-address=${listen_address}${_unit_exclude}",
     scrape_host       => $::trusted['certname'],
     collectors_enable => $default_collectors,
     tag               => $::trusted['certname'],
