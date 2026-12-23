@@ -6,7 +6,12 @@
 #
 # @param rules Hash of custom logrotate rules. Defaults to empty hash.
 #
-# @groups management manage.
+# @param noop_value Optional noop value for the logrotate resources. Set to
+#   false to enforce logrotate config (for example removal of the distro
+#   /etc/logrotate.d/syslog, which duplicates our rsyslog rule) on nodes that
+#   otherwise run in noop mode. Defaults to undef.
+#
+# @groups management manage, noop_value.
 #
 # @groups options su.
 #
@@ -16,6 +21,7 @@ class common::logging::logrotate (
   Boolean $manage = false,
   Boolean $su     = true,
   Eit_types::Common::Logging::Logrotate::Rules $rules = {},
+  Eit_types::Noop_Value $noop_value = undef,
 ) inherits ::common::logging {
   # su directive is not supported.
   confine($facts['os']['family'] == 'RedHat',
