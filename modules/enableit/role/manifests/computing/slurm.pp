@@ -41,9 +41,10 @@
 #
 # @param encrypt_params The list of params, which needs to be encrypted
 #
-# @param noop_value Noop value for slurm_web and the munge/slurmd/slurmctld/slurmdbd
-#   services. Set to false to enforce them on nodes running in noop mode.
-#   Defaults to true.
+# @param noop_value Noop value for the munge, slurmd, slurmctld and slurmdbd services,
+#   and for all slurm_web resources. Set to false to keep the services running and
+#   enabled on nodes that run in noop mode; all other slurm resources (config files,
+#   packages, ...) stay under the agent's noop. Defaults to undef (follow the agent).
 #
 # @param jwt_key Secret key for signing JSON Web Tokens securely.
 #
@@ -79,7 +80,7 @@ class role::computing::slurm (
   ]]                                  $munge_key               = undef,
   Optional[Eit_Files::Source]         $jwt_key                 = undef,
   Boolean                             $enable                  = false,
-  Boolean                             $noop_value              = true,
+  Eit_types::Noop_Value               $noop_value              = undef,
   Eit_types::SimpleString             $interface               = undef,
   Array[Eit_types::IPCIDR]            $node_cidrs              = [],
   Eit_types::Version                  $slurm_version           = '18.08.7',
