@@ -5,8 +5,8 @@
 # THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
 #
 # Copies one backup to S3 and keeps the newest N copies there. Shared by the
-# gitea and mailcow backups, which make and check their own local backup and
-# then hand the files to this script.
+# gitea, mailcow and postgres backups, which make and check their own local
+# backup and then hand the files to this script.
 #
 # Each backup is stored as a set under <bucket>/<name>/:
 #   <the files>   the backup itself
@@ -24,11 +24,15 @@
 #   --name           name of this set, e.g. mailcow-2026-11-27-02-15-04
 #   --rotate-prefix  sets whose name starts with this take part in rotation
 #   --credentials    aws credentials file with a [default] profile
-#   --keep           complete sets kept in the bucket
+#   --keep           complete sets kept in the bucket, 0 never deletes any,
+#                    for a key that is not allowed to delete
+#   --metrics        first part of the metric names, for a copy that does not
+#                    go offsite (default offsite_backup)
 #   --read-timeout   seconds aws-cli waits on a stalled request (default 900)
 set -euo pipefail
 
 AWS_IMAGE='<%= $aws_image %>'
+AWS_BIN=/opt/obmondo/bin/obmondo-aws
 METRICS_DIR=/var/lib/node_exporter/textfile_collector
 
 log() {
@@ -41,7 +45,7 @@ usage() {
   exit 2
 }
 
-JOB='' NAME='' PREFIX='' BUCKET='' ENDPOINT='' CREDENTIALS='' KEEP='' READ_TIMEOUT=900
+JOB='' NAME='' PREFIX='' BUCKET='' ENDPOINT='' CREDENTIALS='' KEEP='' METRICS=offsite_backup READ_TIMEOUT=900
 while [ $# -gt 0 ]; do
   case "$1" in
     --job)           JOB=$2; shift 2 ;;
@@ -51,6 +55,7 @@ while [ $# -gt 0 ]; do
     --endpoint)      ENDPOINT=$2; shift 2 ;;
     --credentials)   CREDENTIALS=$2; shift 2 ;;
     --keep)          KEEP=$2; shift 2 ;;
+    --metrics)       METRICS=$2; shift 2 ;;
     --read-timeout)  READ_TIMEOUT=$2; shift 2 ;;
     --)              shift; break ;;
     -*)              usage ;;
@@ -68,34 +73,41 @@ BUCKET_NAME=${BUCKET_NAME%/}
 # node_exporter picks these up. A backup that stops running shows up as a
 # stale last_success timestamp.
 write_metrics() {
-  local ok=$1 size=${2:-} file="$METRICS_DIR/offsite_backup_${JOB}.prom" tmp
+  local ok=$1 size=${2:-} file="$METRICS_DIR/${METRICS}_${JOB}.prom" tmp
   [ -d "$METRICS_DIR" ] || return 0
   tmp=$(mktemp "$METRICS_DIR/.offsite_backup.XXXXXX")
   {
     if [ "$ok" = 1 ]; then
-      echo "offsite_backup_last_success_timestamp_seconds{backup=\"${JOB}\"} $(date +%s)"
-      echo "offsite_backup_last_size_bytes{backup=\"${JOB}\"} ${size}"
+      echo "${METRICS}_last_success_timestamp_seconds{backup=\"${JOB}\"} $(date +%s)"
+      echo "${METRICS}_last_size_bytes{backup=\"${JOB}\"} ${size}"
     elif [ -f "$file" ]; then
       # Files written before the label was renamed still say job=.
-      grep -E '^offsite_backup_last_(success_timestamp_seconds|size_bytes)\{' "$file" \
+      grep -E "^${METRICS}_last_(success_timestamp_seconds|size_bytes)\{" "$file" \
         | sed 's/{job=/{backup=/' || true
     fi
-    echo "offsite_backup_last_run_success{backup=\"${JOB}\"} ${ok}"
+    echo "${METRICS}_last_run_success{backup=\"${JOB}\"} ${ok}"
   } > "$tmp"
   chmod 0644 "$tmp"
   mv "$tmp" "$file"
 }
 
-# aws-cli from a pinned image, so the host needs no package. The directories
-# of the files are mounted at the same path, so local paths work as they are.
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+
+# aws-cli is the binary from common::backup::aws_cli where that is installed,
+# and a pinned image otherwise. The directories of the files are mounted at the
+# same path, so local paths work as they are.
 MOUNTS=(-v "$CREDENTIALS:/aws/credentials:ro" -v "$WORK:$WORK:ro")
 for d in $(for f in "${FILES[@]}"; do dirname "$(readlink -f "$f")"; done | sort -u); do
   MOUNTS+=(-v "$d:$d:ro")
 done
 
 aws() {
+  if [ -x "$AWS_BIN" ]; then
+    AWS_SHARED_CREDENTIALS_FILE="$CREDENTIALS" AWS_CONFIG_FILE="$WORK/aws-config" \
+      "$AWS_BIN" "$@" --endpoint-url "$ENDPOINT"
+    return
+  fi
   docker run --rm -i --network host \
     -e AWS_SHARED_CREDENTIALS_FILE=/aws/credentials \
     -e AWS_CONFIG_FILE="$WORK/aws-config" \
@@ -144,9 +156,14 @@ s3 =
     max_concurrent_requests = 8
 EOF
 
+# Listed rather than read with head-object, which needs a key that can also
+# download the backups. The key itself sorts first among those it is a prefix of.
 s3_size() {
-  aws s3api head-object --bucket "$BUCKET_NAME" --key "$1" \
-    --query ContentLength --output text 2>/dev/null
+  local found
+  found=$(aws s3api list-objects-v2 --bucket "$BUCKET_NAME" --prefix "$1" --max-keys 1 \
+    --no-paginate --query 'Contents[0].[Size,Key]' --output text 2>/dev/null) || return 1
+  [ "${found#*$'\t'}" = "$1" ] || return 1
+  echo "${found%%$'\t'*}"
 }
 
 abort_stale_multipart_upload() {
@@ -199,7 +216,7 @@ upload_set() {
 
   : > "$WORK/.complete"
   upload_file "$WORK/.complete" "$NAME/.complete" || return 1
-  log "Offsite copy of $NAME complete."
+  log "Copy of $NAME complete."
 }
 
 # Keep the newest KEEP complete sets. Older sets go, complete or not; an
@@ -236,7 +253,7 @@ rc=0
 if upload_set; then
   write_metrics 1 "$(du -cb "${FILES[@]}" | tail -n1 | cut -f1)"
 else
-  log "Error: offsite copy of $NAME failed."
+  log "Error: copy of $NAME failed."
   write_metrics 0
   rc=1
 fi
@@ -244,5 +261,5 @@ fi
 # Rotation runs after a failed upload too, or a run of failures grows the
 # bucket without bound. It only counts complete sets, so it cannot remove the
 # last good one.
-rotate || rc=1
+[ "$KEEP" -eq 0 ] || rotate || rc=1
 exit "$rc"
