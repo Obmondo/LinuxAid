@@ -40,10 +40,10 @@ my-machine.yaml
     common::network::netbird::setup_key: <encrypted setup key using hiera-eyaml>
 
     # Optionally, you can specify the specific netbird client version with the checksum. By default, Linuxaid maintains a stable version of netbird client, and updates them on regular basis.
-    common::network::netbird::version: 0.59.3
+    common::network::netbird::version: 0.85.0
     common::network::netbird::checksums:
-      0.59.3: 1a251bfecd6ffbe633bc985e382b12efb1f5b5bd9ec8c2543b5cfa7d7ce4070a
-      0.60.0: 0774801213f95392684efe3f13b746bab0f633b3546b9063860b073fe153c6e4
+      0.85.0: e061e51d3be75af429da4be5c09b969996b60ae9f0aff79546302001becd5197
+      0.76.0: cb4097121d5247890e42b4e211c4965fa8b06ac00b879bfe4abb73af4c28cbd3
     ```
 
 ### Verifying Netbird Installation
