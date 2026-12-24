@@ -20,7 +20,9 @@
 * [`common::backup::db::pgsql`](#common--backup--db--pgsql): Class for managing PostgreSQL backup configuration and overrides
 * [`common::backup::gitea`](#common--backup--gitea): Class for managing Gitea backups
 * [`common::backup::netbackup`](#common--backup--netbackup): Class for managing NetBackup common backup configuration
+* [`common::backup::offsite`](#common--backup--offsite): Where the backup server copies its backups to: an S3 bucket at another location
 * [`common::backup::push`](#common--backup--push): Where this server copies its backups to: an S3 bucket on a backup server
+* [`common::backup::server`](#common--backup--server): A backup server, which other servers push their backups to
 * [`common::system::certs`](#common--system--certs): Class for managing common certificates and CA certificates
 * [`common::system::certs::letsencrypt`](#common--system--certs--letsencrypt): Class for managing Let's Encrypt certificates
 * [`common::convenience`](#common--convenience): Class for common convenience utilities
@@ -1546,6 +1548,83 @@ List of paths to exclude from backup. Defaults to empty array.
 
 Default value: `[]`
 
+### <a name="common--backup--offsite"></a>`common::backup::offsite`
+
+Only used on a backup server (common::backup::server). All servers go in one
+bucket, each under its own name.
+
+With a retention the key needs to list, add and delete files and versions.
+Without one it only has to list and add files, and removing old backups is
+up to the other side.
+
+#### Parameters
+
+The following parameters are available in the `common::backup::offsite` class:
+
+* [`enable`](#-common--backup--offsite--enable)
+* [`endpoint`](#-common--backup--offsite--endpoint)
+* [`bucket`](#-common--backup--offsite--bucket)
+* [`access_key_id`](#-common--backup--offsite--access_key_id)
+* [`secret_access_key`](#-common--backup--offsite--secret_access_key)
+* [`retention`](#-common--backup--offsite--retention)
+* [`encrypt_params`](#-common--backup--offsite--encrypt_params)
+
+##### <a name="-common--backup--offsite--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to copy the backups offsite. Defaults to false.
+
+Default value: `false`
+
+##### <a name="-common--backup--offsite--endpoint"></a>`endpoint`
+
+Data type: `Optional[Stdlib::HTTPUrl]`
+
+The S3 endpoint URL of the offsite storage.
+
+Default value: `undef`
+
+##### <a name="-common--backup--offsite--bucket"></a>`bucket`
+
+Data type: `Optional[Pattern[/\As3:\/\/[a-z0-9][a-z0-9.\-]*\/\z/]]`
+
+The offsite bucket as an s3:// URI, trailing slash required. It has to exist.
+
+Default value: `undef`
+
+##### <a name="-common--backup--offsite--access_key_id"></a>`access_key_id`
+
+Data type: `Optional[String[1]]`
+
+The S3 access key.
+
+Default value: `undef`
+
+##### <a name="-common--backup--offsite--secret_access_key"></a>`secret_access_key`
+
+Data type: `Optional[String[1]]`
+
+The S3 secret for that key. Keep it in eyaml.
+
+Default value: `undef`
+
+##### <a name="-common--backup--offsite--retention"></a>`retention`
+
+Data type: `Integer[0]`
+
+Days to keep the backups offsite. 0 never removes any.
+
+Default value: `90`
+
+##### <a name="-common--backup--offsite--encrypt_params"></a>`encrypt_params`
+
+Data type: `Eit_types::Encrypt::Params`
+
+The list of params, which needs to be encrypted
+
+Default value: `['secret_access_key']`
+
 ### <a name="common--backup--push"></a>`common::backup::push`
 
 The copy keeps the backup when the server itself is lost. It is not the
@@ -1615,6 +1694,83 @@ Data type: `Eit_types::Encrypt::Params`
 The list of params, which needs to be encrypted
 
 Default value: `['secret_access_key']`
+
+### <a name="common--backup--server"></a>`common::backup::server`
+
+Add it to a server with role::storage::rustfs. An hourly job creates a bucket
+and a key that can only add files for each server in `clients`, checks new
+backups and copies them offsite (common::backup::offsite), and removes old
+ones. A backup that is not offsite yet is not removed.
+
+See docs/guides/backup-server.md for the setup and how to restore.
+
+#### Parameters
+
+The following parameters are available in the `common::backup::server` class:
+
+* [`enable`](#-common--backup--server--enable)
+* [`clients`](#-common--backup--server--clients)
+* [`retention`](#-common--backup--server--retention)
+* [`keep`](#-common--backup--server--keep)
+* [`endpoint`](#-common--backup--server--endpoint)
+* [`work_dir`](#-common--backup--server--work_dir)
+* [`encrypt_params`](#-common--backup--server--encrypt_params)
+
+##### <a name="-common--backup--server--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether this is a backup server. Defaults to false.
+
+Default value: `false`
+
+##### <a name="-common--backup--server--clients"></a>`clients`
+
+Data type: `Eit_types::Backup_clients`
+
+The servers that push here, by bucket name, with the key each of them uses in common::backup::push.
+
+Default value: `{}`
+
+##### <a name="-common--backup--server--retention"></a>`retention`
+
+Data type: `Eit_types::Duration::Days`
+
+Days to keep the backups on this server.
+
+Default value: `30`
+
+##### <a name="-common--backup--server--keep"></a>`keep`
+
+Data type: `Integer[1]`
+
+Number of backups of each server that are kept however old they are.
+
+Default value: `3`
+
+##### <a name="-common--backup--server--endpoint"></a>`endpoint`
+
+Data type: `Stdlib::HTTPUrl`
+
+The S3 endpoint URL of rustfs on this server.
+
+Default value: `'http://127.0.0.1:9000'`
+
+##### <a name="-common--backup--server--work_dir"></a>`work_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+Directory for the backup that is being copied offsite. It needs room for the biggest one.
+
+Default value: `'/var/lib/obmondo-backup-server'`
+
+##### <a name="-common--backup--server--encrypt_params"></a>`encrypt_params`
+
+Data type: `Eit_types::Encrypt::Params`
+
+The list of params, which needs to be encrypted
+
+Default value: `['clients.*.secret_access_key']`
 
 ### <a name="common--system--certs"></a>`common::system::certs`
 
