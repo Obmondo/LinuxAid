@@ -48,5 +48,9 @@ class common::backup (
     if lookup('common::backup::gitea::enable', Boolean, undef, false) {
       common::backup::gitea.contain
     }
+    # Also when it is set to false, to stop the job that removes old backups
+    if lookup('common::backup::server::enable', Optional[Boolean], undef, undef) =~ Boolean {
+      common::backup::server.contain
+    }
   }
 }
