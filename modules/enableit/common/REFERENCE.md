@@ -8,6 +8,7 @@
 
 * [`common`](#common): Main common class for setting up common configurations
 * [`common::backup`](#common--backup): Class for managing backup configurations
+* [`common::backup::aws_cli`](#common--backup--aws_cli): Installs aws-cli for obmondo-offsite-upload on servers without docker
 * [`common::backup::borg`](#common--backup--borg): Class for setting up Borg backup and installing necessary packages
 * [`common::backup::cassandra`](#common--backup--cassandra): Backup Cassandra database using medusa with local storage
 * [`common::backup::db`](#common--backup--db): Class for managing common backup settings for databases
@@ -19,6 +20,7 @@
 * [`common::backup::db::pgsql`](#common--backup--db--pgsql): Class for managing PostgreSQL backup configuration and overrides
 * [`common::backup::gitea`](#common--backup--gitea): Class for managing Gitea backups
 * [`common::backup::netbackup`](#common--backup--netbackup): Class for managing NetBackup common backup configuration
+* [`common::backup::push`](#common--backup--push): Where this server copies its backups to: an S3 bucket on a backup server
 * [`common::system::certs`](#common--system--certs): Class for managing common certificates and CA certificates
 * [`common::system::certs::letsencrypt`](#common--system--certs--letsencrypt): Class for managing Let's Encrypt certificates
 * [`common::convenience`](#common--convenience): Class for common convenience utilities
@@ -144,7 +146,6 @@
 
 * [`common::backup::borg::push`](#common--backup--borg--push): Borg Push (Client) Server
 * [`common::backup::borg::server`](#common--backup--borg--server): Class for managing the Borg Backup Server (The Target Node) where backup will be saved.
-* [`common::backup::push`](#common--backup--push): Class for managing common::backup::push define
 * [`common::device::encrypted_disk`](#common--device--encrypted_disk): Class for managing the common::device::encrypted_disk resource
 * [`common::device::filesystem`](#common--device--filesystem): Class for managing filesystem devices and mounting
 * [`common::mkdir_p`](#common--mkdir_p): Class for providing `mkdir -p` functionality for a directory
@@ -453,6 +454,42 @@ Data type: `Optional[Eit_types::Password]`
 
 
 Default value: `undef`
+
+### <a name="common--backup--aws_cli"></a>`common::backup::aws_cli`
+
+The official bundle brings its own python and runs on anything with glibc
+2.17 or newer. It is linked as obmondo-aws, so it does not get in the way of
+an aws-cli that is already on the server.
+
+#### Parameters
+
+The following parameters are available in the `common::backup::aws_cli` class:
+
+* [`version`](#-common--backup--aws_cli--version)
+* [`checksums`](#-common--backup--aws_cli--checksums)
+
+##### <a name="-common--backup--aws_cli--version"></a>`version`
+
+Data type: `String[1]`
+
+The aws-cli version.
+
+Default value: `'2.27.50'`
+
+##### <a name="-common--backup--aws_cli--checksums"></a>`checksums`
+
+Data type: `Hash[Enum['x86_64', 'aarch64'], String[64]]`
+
+The sha256 of the bundle for each architecture.
+
+Default value:
+
+```puppet
+{
+    'x86_64'  => '2ed5b5a1d92f3aa860034b0d9ec0902574852c3e60916e221414abb6f1504d9e',
+    'aarch64' => 'bd8c0bf5e1df241d3a8a3fe3ac40bf0573236735fc6b5e6c86701b8a8c218eff',
+  }
+```
 
 ### <a name="common--backup--borg"></a>`common::backup::borg`
 
@@ -1508,6 +1545,76 @@ Data type: `Array[Stdlib::Absolutepath]`
 List of paths to exclude from backup. Defaults to empty array.
 
 Default value: `[]`
+
+### <a name="common--backup--push"></a>`common::backup::push`
+
+The copy keeps the backup when the server itself is lost. It is not the
+offsite copy, that one is made by the backup server.
+
+Only the postgres dumps (common::backup::db::pgsql) are copied so far.
+
+Give each server its own bucket, and a key that may only do s3:PutObject and
+s3:ListBucket there. S3 lets such a key overwrite objects, so turn on
+versioning for the bucket. Old backups are removed by the backup server.
+
+#### Parameters
+
+The following parameters are available in the `common::backup::push` class:
+
+* [`enable`](#-common--backup--push--enable)
+* [`endpoint`](#-common--backup--push--endpoint)
+* [`bucket`](#-common--backup--push--bucket)
+* [`access_key_id`](#-common--backup--push--access_key_id)
+* [`secret_access_key`](#-common--backup--push--secret_access_key)
+* [`encrypt_params`](#-common--backup--push--encrypt_params)
+
+##### <a name="-common--backup--push--enable"></a>`enable`
+
+Data type: `Boolean`
+
+Whether to copy the backups to the backup server. Defaults to false.
+
+Default value: `false`
+
+##### <a name="-common--backup--push--endpoint"></a>`endpoint`
+
+Data type: `Optional[Stdlib::HTTPUrl]`
+
+The S3 endpoint URL of the backup server.
+
+Default value: `undef`
+
+##### <a name="-common--backup--push--bucket"></a>`bucket`
+
+Data type: `Optional[Pattern[/\As3:\/\/[a-z0-9][a-z0-9.\-]*\/\z/]]`
+
+The bucket of this server as an s3:// URI, trailing slash required.
+
+Default value: `undef`
+
+##### <a name="-common--backup--push--access_key_id"></a>`access_key_id`
+
+Data type: `Optional[String[1]]`
+
+The S3 access key.
+
+Default value: `undef`
+
+##### <a name="-common--backup--push--secret_access_key"></a>`secret_access_key`
+
+Data type: `Optional[String[1]]`
+
+The S3 secret for that key. Keep it in eyaml.
+
+Default value: `undef`
+
+##### <a name="-common--backup--push--encrypt_params"></a>`encrypt_params`
+
+Data type: `Eit_types::Encrypt::Params`
+
+The list of params, which needs to be encrypted
+
+Default value: `['secret_access_key']`
 
 ### <a name="common--system--certs"></a>`common::system::certs`
 
@@ -8376,74 +8483,6 @@ Data type: `Hash`
 Hash of authorized SSH keys with associated user keys.
 
 Default value: `$::common::backup::borg::authorized_keys`
-
-### <a name="common--backup--push"></a>`common::backup::push`
-
-Class for managing common::backup::push define
-
-#### Parameters
-
-The following parameters are available in the `common::backup::push` defined type:
-
-* [`target`](#-common--backup--push--target)
-* [`source`](#-common--backup--push--source)
-* [`destination`](#-common--backup--push--destination)
-* [`keep_time`](#-common--backup--push--keep_time)
-* [`hour`](#-common--backup--push--hour)
-* [`email`](#-common--backup--push--email)
-* [`exclude`](#-common--backup--push--exclude)
-
-##### <a name="-common--backup--push--target"></a>`target`
-
-Data type: `Eit_types::Host`
-
-The host target for backup. Must be of type Eit_types::Host.
-
-##### <a name="-common--backup--push--source"></a>`source`
-
-Data type: `Stdlib::Absolutepath`
-
-The source path to backup. Must be an absolute path of type Stdlib::Absolutepath.
-
-##### <a name="-common--backup--push--destination"></a>`destination`
-
-Data type: `Stdlib::Absolutepath`
-
-The destination identifier for the backup. Must be an absolute path of type Stdlib::Absolutepath.
-
-##### <a name="-common--backup--push--keep_time"></a>`keep_time`
-
-Data type: `Pattern[/[0-9]+[DWMY]/]`
-
-The pattern specifying how long to keep backups, e.g., '7D', '4W'. Must be of type Pattern[/[0-9]+[DWMY]/].
-
-##### <a name="-common--backup--push--hour"></a>`hour`
-
-Data type: `Integer[0,23]`
-
-The hour of the day to run the backup, in 24-hour format (0-23). Must be an Integer within range.
-
-##### <a name="-common--backup--push--email"></a>`email`
-
-Data type: `Optional[Eit_types::Email]`
-
-The email address to notify on backup failure. Defaults to 'ops@obmondo.com'.
-
-Default value: `'ops@obmondo.com'`
-
-##### <a name="-common--backup--push--exclude"></a>`exclude`
-
-Data type:
-
-```puppet
-Array[Variant[
-    Stdlib::Absolutepath,
-    String]]
-```
-
-An array of additional paths or patterns to exclude from backup. Defaults to an empty array.
-
-Default value: `[]`
 
 ### <a name="common--device--encrypted_disk"></a>`common::device::encrypted_disk`
 

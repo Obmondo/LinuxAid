@@ -110,4 +110,7 @@ if [ "$FAILED" -ne 0 ]; then
   exit 1
 fi
 
+# Tells pgsql-backup-push that this run is whole and can be copied off the server
+touch "$BACKUP_DIR/$HOSTNAME-$DATE.complete"
+
 find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete

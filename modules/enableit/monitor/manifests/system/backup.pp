@@ -5,6 +5,9 @@
 # for more than a day, for example because its timer stopped. Hosts without
 # an offsite backup export no metric, so the alert never fires there.
 #
+# monitor::system::backup::push fires when no backup was copied to the backup
+# server (common::backup::push) for more than a day.
+#
 # monitor::system::backup::db fires when the last database backup failed or none
 # succeeded for more than a day. Hosts without a database backup export no metric.
 #
@@ -19,6 +22,12 @@ class monitor::system::backup (
   Monitor::Disable $disable = undef,
 ) {
   @@monitor::alert { "${title}::offsite":
+    enable  => $enable,
+    disable => $disable,
+    tag     => $::trusted['certname'],
+  }
+
+  @@monitor::alert { "${title}::push":
     enable  => $enable,
     disable => $disable,
     tag     => $::trusted['certname'],

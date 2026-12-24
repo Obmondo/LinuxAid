@@ -101,4 +101,61 @@ class common::backup::db::pgsql (
       default => 'absent',
     },
   })
+
+  # Copies each good run to the backup server
+  include common::backup::push
+  $_push = $enable and $common::backup::push::enable
+
+  file { '/opt/obmondo/bin/pgsql-backup-push':
+    ensure  => ensure_file($_push),
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0755',
+    content => epp('common/backup/pgsql-backup-push.sh.epp', {
+      dump_dir    => $dump_dir,
+      bucket      => $common::backup::push::bucket,
+      endpoint    => $common::backup::push::endpoint,
+      credentials => $common::backup::push::credentials_file,
+    }),
+  }
+
+  # Hourly, so a backup server that was down is retried the same day. A run
+  # without a new dump does nothing.
+  $_timer = @(EOT)
+    # THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+    [Unit]
+    Description=Copy new postgres dumps to the backup server
+
+    [Install]
+    WantedBy=timers.target
+
+    [Timer]
+    OnCalendar=hourly
+    RandomizedDelaySec=15min
+    | EOT
+
+  $_service = @(EOT)
+    # THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+    [Unit]
+    Description=Copy new postgres dumps to the backup server
+    Wants=network-online.target
+    After=network-online.target
+
+    [Service]
+    Type=oneshot
+    TimeoutStartSec=6h
+    ExecStart=/opt/obmondo/bin/pgsql-backup-push
+    | EOT
+
+  systemd::timer { 'pgsql-backup-push.timer':
+    ensure          => ensure_present($_push),
+    timer_content   => $_timer,
+    service_content => $_service,
+    active          => $_push,
+    enable          => $_push,
+    require         => [
+      File['/opt/obmondo/bin/pgsql-backup-push'],
+      Class['common::backup::push'],
+    ],
+  }
 }

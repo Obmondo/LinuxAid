@@ -1,0 +1,48 @@
+<%- |
+  Optional[String] $dump_dir,
+  Optional[String] $bucket,
+  Optional[String] $endpoint,
+  String           $credentials,
+| -%>
+#!/bin/bash
+# THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+#
+# Copies the newest good run of pgsql-dump-backup.sh to the backup server.
+# Nothing is ever deleted there, old backups are removed by the backup server.
+set -euo pipefail
+
+DUMP_DIR='<%= $dump_dir %>'
+STATE=/var/lib/obmondo-backup-push/pgsql
+HOST=$(hostname -s)
+
+# pgsql-dump-backup.sh writes HOST-DATE.complete after a run without failures.
+# The dump directory belongs to the database user, so its file names are not
+# trusted further than this pattern.
+run=$(find "$DUMP_DIR" -maxdepth 1 -type f -name "$HOST-*.complete" -printf '%f\n' \
+  | sed 's/\.complete$//' | grep -E -- '-[0-9]{6}-[0-9]{4}$' | sort | tail -n 1) || true
+
+if [ -z "$run" ]; then
+  echo "No finished dump in $DUMP_DIR yet."
+  exit 0
+fi
+if [ "$(cat "$STATE" 2>/dev/null)" = "$run" ]; then
+  echo "$run is already on the backup server."
+  exit 0
+fi
+
+files=()
+while IFS= read -r -d '' file; do
+  files+=("$file")
+done < <(find "$DUMP_DIR" -maxdepth 1 -type f -name "$run-*.sqlc.xz" -print0 | sort -z)
+if [ "${#files[@]}" -eq 0 ]; then
+  echo "$run is marked as finished but has no dumps." >&2
+  exit 1
+fi
+
+/opt/obmondo/bin/obmondo-offsite-upload --job pgsql --metrics backup_push \
+  --name "pgsql-$run" --rotate-prefix "pgsql-$HOST-" \
+  --bucket '<%= $bucket %>' --endpoint '<%= $endpoint %>' \
+  --credentials '<%= $credentials %>' --keep 0 -- "${files[@]}"
+
+mkdir -p "$(dirname "$STATE")"
+echo "$run" > "$STATE"
