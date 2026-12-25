@@ -1,0 +1,93 @@
+#cloud-config
+# Installs Ubuntu Desktop 24.04 or later on a laptop that LinuxAid will manage.
+# How to use it: docs/guides/ubuntu-laptop-install.md
+#
+# Don't put passphrases or tokens in this file: the installer copies it, and the commands
+# below, to /var/log/installer on the laptop, which admin users can read.
+autoinstall:
+  version: 1
+
+  # The installer asks for these and nothing else. The person who will use the laptop types
+  # their own disk passphrase and password, so neither is stored on the USB stick.
+  interactive-sections:
+    - locale
+    - keyboard
+    - network
+    - timezone
+    - storage
+    - identity
+
+  late-commands:
+    # Encryption can't be added after the install, so stop here if it was left out.
+    - |
+      root=$(findmnt -no SOURCE /target)
+      if ! lsblk -sno TYPE "$root" | grep -qx crypt; then
+        echo "LinuxAid: the disk is not encrypted. Start again and choose \"Use LVM and encryption\"." >&2
+        exit 1
+      fi
+
+    # Enrol the laptop on its first boot, if the USB stick has a linuxaid.env.
+    - |
+      stick=$(findfs LABEL=CIDATA || findfs LABEL=cidata) || exit 0
+      mkdir -p /run/linuxaid-stick
+      mount "$stick" /run/linuxaid-stick
+      if [ -f /run/linuxaid-stick/linuxaid.env ]; then
+        install -o root -g root -m 0600 /run/linuxaid-stick/linuxaid.env /target/etc/linuxaid-enroll.env
+      fi
+      umount /run/linuxaid-stick
+
+    - |
+      cat > /target/usr/local/sbin/linuxaid-enroll <<'SCRIPT'
+      #!/bin/bash
+      # Installs the LinuxAid agent, once. Gets TOKEN and CERTNAME from /etc/linuxaid-enroll.env.
+      set -euo pipefail
+
+      if ! [[ ${CERTNAME:-} =~ ^[a-z0-9.-]+$ && ${TOKEN:-} =~ ^[A-Za-z0-9._~-]+$ ]]; then
+        echo "TOKEN or CERTNAME in /etc/linuxaid-enroll.env is missing or malformed" >&2
+        exit 1
+      fi
+
+      # Ubuntu Desktop doesn't come with curl
+      if ! command -v curl > /dev/null; then
+        apt-get -o DPkg::Lock::Timeout=300 update
+        apt-get -o DPkg::Lock::Timeout=300 install -y curl
+      fi
+
+      installer=$(mktemp)
+      trap 'rm -f "$installer"' EXIT
+
+      # The options go through stdin to keep the token out of the process list
+      curl --config - --fail --silent --show-error --location --output "$installer" <<CURL
+      url = "https://api.obmondo.com/api/servers/install?token=${TOKEN}&certname=${CERTNAME}&arch=$(uname -m)"
+      CURL
+      chmod 0700 "$installer"
+
+      # It asks for a confirmation
+      echo yes | "$installer"
+
+      rm -f /etc/linuxaid-enroll.env
+      echo "This laptop is enrolled in LinuxAid as ${CERTNAME}"
+      SCRIPT
+      chmod 0755 /target/usr/local/sbin/linuxaid-enroll
+
+    # Type=exec doesn't hold up the boot. It retries, as Wi-Fi may only connect after a login.
+    - |
+      cat > /target/etc/systemd/system/linuxaid-enroll.service <<'UNIT'
+      [Unit]
+      Description=Enrol this laptop in LinuxAid
+      ConditionPathExists=/etc/linuxaid-enroll.env
+      Wants=network-online.target
+      After=network-online.target
+      StartLimitIntervalSec=0
+
+      [Service]
+      Type=exec
+      EnvironmentFile=/etc/linuxaid-enroll.env
+      ExecStart=/usr/local/sbin/linuxaid-enroll
+      Restart=on-failure
+      RestartSec=2min
+
+      [Install]
+      WantedBy=multi-user.target
+      UNIT
+      curtin in-target -- systemctl enable linuxaid-enroll.service

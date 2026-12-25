@@ -345,6 +345,7 @@ The [Getting Started guide](./docs/getting-started/README.md) covers installing 
 | [Updates](./docs/guides/updates.md) | Updating Puppet modules and the Puppetfile |
 | [Release Process](./docs/guides/release.md) | Tagging and publishing a LinuxAid release |
 | [Turris Install](./docs/guides/linuxaid-turris-install.md) | Installing LinuxAid on Turris routers with Netbird |
+| [Ubuntu Laptop Install](./docs/guides/ubuntu-laptop-install.md) | Installing Ubuntu with an encrypted disk on a laptop that LinuxAid manages |
 
 ### Monitoring & Security
 
