@@ -26,13 +26,16 @@ class profile::virtualization::docker (
     confine ($dns, $dns_listen_on != $dns, "docker dns IP given seems to be wrong, since no DNS server is listening on the given IP ${dns}")
   }
 
-  class { 'profile::virtualization::docker::cadvisor':
-    listen_port => $__cadvisor_listen_port,
-  }
-
-  if $facts['init_system'] == 'systemd' {
-    class { 'common::monitor::exporter::cadvisor':
+  # cadvisor only serves the monitoring, and takes its defaults from the monitoring classes
+  if lookup('common::monitor::enable', Boolean, undef, $::obmondo_monitoring_status) { #lint:ignore:top_scope_facts
+    class { 'profile::virtualization::docker::cadvisor':
       listen_port => $__cadvisor_listen_port,
+    }
+
+    if $facts['init_system'] == 'systemd' {
+      class { 'common::monitor::exporter::cadvisor':
+        listen_port => $__cadvisor_listen_port,
+      }
     }
   }
 

@@ -1,0 +1,49 @@
+---
+# common assumes a server. Turn off what doesn't fit a laptop that somebody works on.
+
+# A laptop is often asleep or offline, which would raise host down alerts.
+common::monitor::enable: false
+# common::system::dns loads this exporter by itself; without the monitoring classes it has no defaults.
+common::monitor::exporter::dns::enable: false
+common::monitor::exporter::dns::noop_value: false
+# Wazuh is the exception, once it is enabled: install it also in the scheduled runs, which only report.
+common::monitor::wazuh::noop_value: false
+# No obmondo-admin account (passwordless sudo) on somebody's own machine, also when the
+# subscription would add it.
+common::system::obmondo_admin::manage: false
+common::system::obmondo_admin::enable: false
+# A laptop usually has no domain, and the default (the domain fact) can't be empty. Mail is not managed.
+common::system::mail::mydomain: "localdomain"
+common::backup::manage: false
+common::user_management::sshd::manage: false
+common::user_management::motd::enable: false
+common::system::purge_root_ssh_keys: false
+# Leave DNS to NetworkManager and the VPN client, and the timezone to the user.
+common::system::systemd::manage_resolved: false
+# nscd caches host lookups for an hour, also across connecting a VPN or changing network.
+common::system::nscd::manage: false
+common::system::time::manage_timezone: false
+# Keep apt pins that the developer added.
+common::system::repo::purge_pins: false
+# This reboots after a kernel update, and only runs in service windows, when a laptop may be off.
+# profile::workstation sets up background updates instead.
+common::system::updates::manage: false
+common::system::updates::enable: false
+
+# Development tools. noop false: install them also in the agent's scheduled runs, which only report.
+common::software::vscode::manage: true
+common::software::vscode::enable: true
+common::software::vscode::noop_value: false
+common::system::package::manage:
+  gcc:
+    noop: false
+  git:
+    noop: false
+  git-lfs:
+    noop: false
+  jq:
+    noop: false
+  make:
+    noop: false
+  unzip:
+    noop: false

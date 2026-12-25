@@ -1,5 +1,13 @@
 # @summary Class for managing NSCD setup, caching DNS daemon, locally on client
 #
-class common::system::nscd () {
-  contain profile::system::nscd
+# @param manage Whether to install and run nscd. Defaults to true.
+#
+# @groups management manage
+#
+class common::system::nscd (
+  Boolean $manage = true,
+) {
+  if $manage {
+    contain profile::system::nscd
+  }
 }
