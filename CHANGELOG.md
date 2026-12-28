@@ -2,6 +2,40 @@
 
 All releases and the changes included in them (pulled from git commits added since last release) will be detailed in this file.
 
+## LinuxAid Release Version v1.8.18
+
+### Features
+- a44a1288 feat(monitor): stop monitoring systemd units that match a regex
+- 35686f52 feat(monitor): enable disk mount and NFS alert toggles
+- 10661fd0 feat(monitor): enrol Wazuh agents into groups
+- 4f2ddaa9 feat(monitor): add a class for the Wazuh agent
+- 008f1783 feat(monitor): enable osquery by default
+- dd7f1543 feat(repository): allow exclude for deb mirrors synced with debmirror
+- 3ca65e1b feat(monitor): add obmondo_osquery fact that reports osquery rows
+
+### Bug Fixes
+- 9612d268 fix(slurm): default noop_value to undef so services follow the agent
+- 41956f80 fix(slurm): apply role noop_value to the slurm daemon services
+- 58874e5b fix(logrotate): add noop_value so noop nodes drop duplicate syslog rule
+- 426f8575 fix(nivisa): override NI dkms BUILD_DEPENDS so modules build on new kernels
+- 7d51d3cb fix(monitor): warn about regex entries in the service down blacklist
+- 3dee51af fix(eit_haproxy): stop installing haproxyctl
+- 6ecb9d59 fix(monitor): don't count the sshd privsep user in ssh_sessions
+- 67829c44 fix(monitor): skip dellhw exporter on Ubuntu 24.04 and 26.04
+- bf9f1d15 fix(el9): use system nobody for nfs and order mail resources after postfix
+
+### Configuration Changes
+- 12243ec1 chore: updated puppet-sanoid module v0.1.0 -> v1.0.2
+- 097a44db chore(monitor): remove the process exporter
+
+### Other Changes
+- 9d02c55e repository: stop reposyncing focal for Docker and Microsoft apt
+- ad3122dd Bump linuxaid-cli to 1.13.0
+- 7f21fd6e refactor(monitor): manage the Wazuh agent's config with a template
+- c2c736e2 refactor(monitor): empty the Wazuh token file once the agent is enrolled
+- ad07f4b2 refactor(monitor): enrol the Wazuh agent from its systemd service
+- 02b3dfaf rustdesk: use t64 package names for client deps on Ubuntu 26.04
+
 ## LinuxAid Release Version v1.8.17
 
 ### Features
