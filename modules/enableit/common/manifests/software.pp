@@ -30,6 +30,14 @@ class common::software {
     common::software::vscode.include
   }
 
+  if lookup('common::software::chrome::manage', Boolean, undef, false) {
+    include common::software::chrome
+  }
+
+  if lookup('common::software::mattermost::manage', Boolean, undef, false) {
+    include common::software::mattermost
+  }
+
   if lookup('common::software::nvidia_driver::enable', Boolean, undef, false) {
     common::software::nvidia_driver.include
   }

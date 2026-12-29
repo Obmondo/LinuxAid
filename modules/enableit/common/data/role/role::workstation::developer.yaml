@@ -1,0 +1,78 @@
+---
+# common assumes a server. Turn off what doesn't fit a laptop that somebody works on.
+
+# A laptop is often asleep or offline, which would raise host down alerts.
+common::monitor::enable: false
+# common::system::dns loads this exporter by itself; without the monitoring classes it has no defaults.
+common::monitor::exporter::dns::enable: false
+common::monitor::exporter::dns::noop_value: false
+# Wazuh is the exception, once it is enabled: install it also in the scheduled runs, which only report.
+common::monitor::wazuh::noop_value: false
+# No obmondo-admin account (passwordless sudo) on somebody's own machine, also when the
+# subscription would add it.
+common::system::obmondo_admin::manage: false
+common::system::obmondo_admin::enable: false
+# A laptop usually has no domain, and the default (the domain fact) can't be empty. Mail is not managed.
+common::system::mail::mydomain: "localdomain"
+common::backup::manage: false
+common::user_management::sshd::manage: false
+common::user_management::motd::enable: false
+common::system::purge_root_ssh_keys: false
+# Leave DNS to NetworkManager and the VPN client, and the timezone to the user.
+common::system::systemd::manage_resolved: false
+# nscd caches host lookups for an hour, also across connecting a VPN or changing network.
+common::system::nscd::manage: false
+common::system::time::manage_timezone: false
+# Keep apt pins that the developer added.
+common::system::repo::purge_pins: false
+# This reboots after a kernel update, and only runs in service windows, when a laptop may be off.
+# profile::workstation sets up background updates instead.
+common::system::updates::manage: false
+common::system::updates::enable: false
+
+# Development tools. noop false: install them also in the agent's scheduled runs, which only report.
+common::software::vscode::manage: true
+common::software::vscode::enable: true
+common::software::vscode::noop_value: false
+common::software::chrome::manage: true
+common::software::chrome::noop_value: false
+# Mattermost and NetBird are off until they are turned on for a laptop. Then install them also in
+# the scheduled runs.
+common::software::mattermost::noop_value: false
+common::network::netbird::noop_value: false
+common::system::package::manage:
+  gcc:
+    noop: false
+  git:
+    noop: false
+  git-lfs:
+    noop: false
+  jq:
+    noop: false
+  make:
+    noop: false
+  unzip:
+    noop: false
+
+# Obmondo's tools, installed when role::workstation::developer::obmondo_tools is on. Update a
+# version together with its sha256 checksums, from the release's page:
+# https://github.com/Obmondo/clusteraid/releases, https://github.com/bitnami/sealed-secrets/releases
+# and https://go.dev/dl/
+common::workstation::obmondo_tools::clusteraid:
+  version: "0.35.0"
+  sha256:
+    amd64: 4553b882ce67878816ce83df5d3765482e68493c0a916e443b4c9d9c55d6f675
+    arm64: 106a589afbfaafced61b63cb4371daeb2a1f09888b1bee8378a22dfe43b20d83
+common::workstation::obmondo_tools::kubeseal:
+  version: "0.41.2"
+  sha256:
+    amd64: 666b5db6788ad1dedb56e2d97064e1cc3779aa77bbd6f4b56b62beeb1941ed79
+    arm64: 8a73c0b252f6c0e8752a7a749da51f55a6e99dc5603e3bd29ed3c00ff9e82db2
+common::workstation::obmondo_tools::go:
+  version: "1.27.5"
+  sha256:
+    amd64: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+    arm64: 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
+# The Kubernetes repository that kubectl comes from. kubectl works with clusters one minor
+# version older or newer, so v1.35 covers 1.34 to 1.36.
+common::workstation::obmondo_tools::kubectl_version: "v1.35"

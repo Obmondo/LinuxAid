@@ -29,11 +29,11 @@ function profile::arch {
   $os_arch = $facts['os']['architecture']
 
   case $os_arch {
-    /^arm/:{
-      $os_arch.chop # return armv7
-    }
-    'aarch64': {
+    'aarch64', 'arm64': {
       'arm64'
+    }
+    /^arm/: {
+      $os_arch.chop # return armv7
     }
     default: {
       'amd64'

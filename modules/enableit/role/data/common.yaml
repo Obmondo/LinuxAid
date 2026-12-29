@@ -7,3 +7,4 @@ role::projectmanagement::perforce::icmanage::__blendable: true
 role::storage::beegfs::__blendable: true
 role::web::haproxy::__blendable: true
 role::web::nginx::__blendable: true
+role::workstation::developer::__blendable: true
