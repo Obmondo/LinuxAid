@@ -1,0 +1,37 @@
+<%- | Array[Stdlib::Port] $allow_incoming_ports | -%>
+#!/usr/sbin/nft -f
+# THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+#
+# Its own table, next to the rules of Docker, libvirt, a VPN client or ufw, which stay as they are.
+# It only looks at new connections from the networks that the laptop joins: containers, VMs and
+# VPNs have other interfaces.
+
+# Replaces the table if it's already there
+table inet linuxaid_workstation
+delete table inet linuxaid_workstation
+
+table inet linuxaid_workstation {
+  chain input {
+    type filter hook input priority filter - 5; policy accept;
+    iifname != { "en*", "eth*", "wl*", "ww*", "usb*", "bnep*" } accept
+    ct state { established, related } accept
+<% unless $allow_incoming_ports.empty { -%>
+    tcp dport { <%= $allow_incoming_ports.join(', ') %> } accept
+<% } -%>
+    # Ping, and what IPv6 needs to work
+    meta l4proto { icmp, ipv6-icmp } accept
+    # DHCP, and finding printers with mDNS
+    udp dport { 68, 546, 5353 } accept
+    drop
+  }
+
+  # Ports that Docker publishes are forwarded, so they don't pass the chain above
+  chain forward {
+    type filter hook forward priority filter - 5; policy accept;
+    iifname != { "en*", "eth*", "wl*", "ww*", "usb*", "bnep*" } accept
+<% unless $allow_incoming_ports.empty { -%>
+    meta l4proto tcp ct original proto-dst { <%= $allow_incoming_ports.join(', ') %> } accept
+<% } -%>
+    ct state new ct status dnat drop
+  }
+}

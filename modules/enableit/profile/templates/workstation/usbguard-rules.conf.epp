@@ -1,0 +1,13 @@
+<%- | Array[Eit_types::Usb_Id] $allow_usb_devices | -%>
+# THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+# The first rule that matches a device decides. What matches none is blocked.
+<% $allow_usb_devices.each |$id| { -%>
+allow id <%= $id %>
+<% } -%>
+# Storage, and cameras and phones that share their files. Before the rules below, as one device
+# can be several things at once.
+block with-interface one-of { 08:*:* 06:*:* }
+# Built into the laptop, e.g. Bluetooth or a fingerprint reader
+allow with-connect-type "hardwired"
+# Hubs, keyboards and mice, security keys and smart cards, audio, video
+allow with-interface one-of { 09:*:* 03:*:* 0b:*:* 01:*:* 0e:*:* }

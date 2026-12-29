@@ -1,0 +1,13 @@
+# THIS FILE IS MANAGED BY LINUXAID. CHANGES WILL BE LOST.
+RuleFile=/etc/usbguard/rules.conf
+ImplicitPolicyTarget=block
+PresentDevicePolicy=apply-policy
+PresentControllerPolicy=keep
+InsertedDevicePolicy=apply-policy
+AuthorizedDefault=none
+DeviceManagerBackend=uevent
+IPCAllowedUsers=root
+IPCAccessControlFiles=/etc/usbguard/IPCAccessControl.d/
+DeviceRulesWithPort=false
+AuditBackend=FileAudit
+AuditFilePath=/var/log/usbguard/usbguard-audit.log
