@@ -159,13 +159,20 @@ Before starting, ensure you have:
             <img alt="Turris reForis Connection Test" src="../images/turris-reforis-connection-test.png" width="720">
         </picture>
 
-    5. Open your terminal (or Powershell) and connect to your TurrisOS router as the `root` user using the router's IPv4 address:
+    > NOTE: This manual setup is only needed for the first installation. Afterwards LinuxAid checks the DNS settings every 5 minutes, sets them back to `Cloudflare (TLS)` with DNSSEC if they changed, and restarts the resolver if lookups fail while the uplink works. DNS changes made in reForis are therefore reverted. To use another forwarder, or to manage DNS by hand, set this in Hiera:
+    >
+    > ```yaml
+    > common::network::dns::forwarder: 41_quad9_unfiltered # a file name in /etc/resolver/dns_servers, without .conf
+    > common::network::dns::enable: false # only to manage DNS by hand
+    > ```
+
+    1. Open your terminal (or Powershell) and connect to your TurrisOS router as the `root` user using the router's IPv4 address:
 
         ```sh
         ssh root@<router-ip>
         ```
 
-    6. Copy and run the installation command provided on the final step of the Linuxaid installation wizard. This setup is fully automated and will install and configure Linuxaid on your router.
+    2. Copy and run the installation command provided on the final step of the Linuxaid installation wizard. This setup is fully automated and will install and configure Linuxaid on your router.
 
 5. Once the Linuxaid setup completes on the TurrisOS router, log in to your Git hosting platform (e.g., GitHub/GitLab/Azure DevOps), open your `linuxaid-config` repository (configured during Git setup), and navigate to the **Pull Requests** section. You will see a prompt suggesting a new PR created from the newly added router's branch. Create the pull request and merge the changes into your `default` (or `main`) branch.
 
@@ -212,6 +219,8 @@ Before starting, ensure you have:
     ```sh
     netbird status
     ```
+
+    > NOTE: On TurrisOS, Netbird runs as a procd service that starts at boot and keeps its identity in `/etc/netbird`, so the router remains the same peer after a reboot. Do not run `netbird service install` on the router. Its logs are in `logread -e netbird`, and those of the DNS repair are in `logread -e turris-dns-repair`.
 
 9. Log in to your self-hosted Netbird VPN dashboard and check that the `TurrisOS` router appears in the peer section:
 

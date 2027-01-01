@@ -40,6 +40,7 @@ class profile::network::netbird (
   $_installed_netbird_version = $facts['netbird_client_version']
   $_os_name                   = $facts['os']['name']
   $_kernel                    = $facts['kernel'].downcase
+  $_is_turris                 = $_os_name == 'TurrisOS'
   $_node_name                 = functions::split_certname($::obmondo['certname'])['node_name']
 
   # Install NetBird service
@@ -55,26 +56,77 @@ class profile::network::netbird (
       default => profile::arch(),
     }
 
-    if $_os_name == 'TurrisOS' {
+    # /var is tmpfs on TurrisOS. Without its state NetBird enrols as a new peer after every reboot,
+    # and network routes keep pointing at the old one.
+    $_state_dir = '/etc/netbird'
+
+    if $_is_turris {
       package { ['kmod-tun', 'kmod-wireguard', 'wireguard-tools']:
         ensure => ensure_present($enable),
-        before => Service['netbird'],
+        before => Exec['netbird_stop_generated_service'],
         noop   => $noop_value,
       }
 
-      # Create log directory for TurrisOS/OpenWRT as it is tmpfs and often missing
-      file { '/var/log/netbird':
+      file { $_state_dir:
         ensure => directory,
         owner  => 'root',
         group  => 'root',
-        mode   => '0755',
-        before => Service['netbird'],
+        mode   => '0700',
         noop   => $noop_value,
+      }
+
+      # default.json holds the peer's identity. It is moved in last, so a failed copy is retried.
+      # state.json only describes the running daemon.
+      $_migrate_state = @("EOT"/$L)
+        cd /var/lib/netbird && \
+        for f in *; do \
+          case "\$f" in default.json|state.json) continue ;; esac; \
+          cp -a "\$f" ${_state_dir}/ || exit 1; \
+        done && \
+        cp -a default.json ${_state_dir}/default.json.new && \
+        sync && \
+        mv ${_state_dir}/default.json.new ${_state_dir}/default.json
+        |- EOT
+
+      exec { 'netbird_migrate_state':
+        command  => $_migrate_state,
+        provider => 'shell',
+        path     => '/usr/bin:/usr/sbin:/bin:/sbin',
+        onlyif   => 'test -s /var/lib/netbird/default.json',
+        creates  => "${_state_dir}/default.json",
+        noop     => $noop_value,
+        require  => File[$_state_dir],
+      }
+
+      # `netbird service install` writes a script that TurrisOS never runs at boot, and procd does
+      # not know the daemon it started. Stop that daemon with its own script before replacing it.
+      # The script's full path would make Puppet order this after the file, a dependency cycle.
+      exec { 'netbird_stop_generated_service':
+        command  => 'cd /etc/init.d && ./netbird stop',
+        provider => 'shell',
+        path     => '/usr/bin:/usr/sbin:/bin:/sbin',
+        onlyif   => 'cd /etc/init.d && test -f netbird && ! grep -q USE_PROCD netbird',
+        noop     => $noop_value,
+        require  => Exec['netbird_migrate_state'],
+      }
+
+      functions::procd_service { 'netbird':
+        command         => '/usr/bin/netbird service run --log-level info --log-file console',
+        user            => 'root',
+        environment     => { 'NB_STATE_DIR' => $_state_dir },
+        respawn_forever => true,
+        noop_value      => $noop_value,
+        require         => Exec['netbird_stop_generated_service'],
       }
     }
 
     # Download and extract NetBird binary from GitHub releases
     if $_installed_netbird_version != $version {
+      $_archive_notify = $_is_turris ? {
+        true    => Service['netbird'],
+        default => Exec['netbird_service_install'],
+      }
+
       archive { 'netbird':
         ensure        => ensure_present($enable),
         source        => "https://github.com/netbirdio/netbird/releases/download/v${version}/netbird_${version}_${_kernel}_${_arch}.tar.gz",
@@ -87,21 +139,25 @@ class profile::network::netbird (
         user          => 'root',
         group         => 'root',
         noop          => $noop_value,
-        notify        => Exec['netbird_service_install'],
+        notify        => $_archive_notify,
       }
 
-      # creates sysvinit script for OpenWRT
-      $_service_file = $facts['init_system'] ? {
-        'sysvinit' => '/etc/init.d/netbird',
-        default => '/etc/systemd/system/netbird.service',
-      }
+      if $_is_turris {
+        # Download before stopping the old daemon, the download may go through it
+        Archive['netbird'] -> Exec['netbird_stop_generated_service']
+      } else {
+        $_service_file = $facts['init_system'] ? {
+          'sysvinit' => '/etc/init.d/netbird',
+          default => '/etc/systemd/system/netbird.service',
+        }
 
-      exec { 'netbird_service_install':
-        command => 'netbird service install',
-        path    => '/usr/bin:/usr/sbin:/bin:/sbin',
-        creates => $_service_file,
-        noop    => $noop_value,
-        notify  => Service['netbird'],
+        exec { 'netbird_service_install':
+          command => 'netbird service install',
+          path    => '/usr/bin:/usr/sbin:/bin:/sbin',
+          creates => $_service_file,
+          noop    => $noop_value,
+          notify  => Service['netbird'],
+        }
       }
 
       if $facts['init_system'] == 'systemd' {
@@ -112,6 +168,11 @@ class profile::network::netbird (
       }
     }
 
+    $_state_env = $_is_turris ? {
+      true    => ["NB_STATE_DIR=${_state_dir}"],
+      default => [],
+    }
+
     exec { 'netbird_up':
       command     => 'netbird up',
       noop        => $noop_value,
@@ -120,7 +181,7 @@ class profile::network::netbird (
         "NB_SETUP_KEY=${setup_key}",
         "NB_MANAGEMENT_URL=${server}",
         "NB_HOSTNAME=${_node_name}",
-      ],
+      ] + $_state_env,
       unless      => "netbird status -d | grep -i 'Management: Connected'",
       require     => Service['netbird'],
     }
