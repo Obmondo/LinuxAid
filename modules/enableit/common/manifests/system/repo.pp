@@ -284,10 +284,14 @@ class common::system::repo (
             # CRB carries dependencies of many EPEL packages. It is only mirrored
             # for EL9 and later (EL8 names it PowerTools, which is not mirrored).
             $_rocky_repos = Integer($_os_major) >= 9 ? {
-              true    => ['BaseOS', 'AppStream', 'extras', 'CRB'],
-              default => ['BaseOS', 'AppStream', 'extras'],
+              true    => ['BaseOS', 'AppStream', 'Extras', 'CRB'],
+              default => ['BaseOS', 'AppStream', 'Extras'],
             }
             $_rocky_repos.each |$repo| {
+              $_mirror_path = $repo ? {
+                'Extras' => 'extras',
+                default  => $repo,
+              }
               yumrepo { $repo:
                 ensure   => present,
                 noop     => $noop_value,
@@ -295,7 +299,7 @@ class common::system::repo (
                 gpgcheck => 1,
                 gpgkey   => 'file:///etc/pki/rpm-gpg/RPM-GPG-KEY-rockyofficial',
                 descr    => "Rocky Linux \$releasever - ${repo}",
-                baseurl  => "https://${domain}/${_snapshot_uri_fragment}yum/rocky/${_os_major}/${repo}/\$basearch/os",
+                baseurl  => "https://${domain}/${_snapshot_uri_fragment}yum/rocky/${_os_major}/${_mirror_path}/\$basearch/os",
                 target   => '/etc/yum.repos.d/Rocky.repo',
               }
             }
