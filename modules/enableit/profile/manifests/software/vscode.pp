@@ -23,6 +23,8 @@ class profile::software::vscode (
   }
 
   if $facts['os']['family'] == 'Debian' {
+    include common::system::repo
+
     # Reaches the files inside apt::keyring and apt::source, which noop on those doesn't
     File {
       noop => $noop_value,

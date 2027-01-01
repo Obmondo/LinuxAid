@@ -44,6 +44,5 @@ class role::workstation::developer (
   Eit_types::Noop_Value    $noop_value           = false,
 ) inherits ::role::workstation {
 
-  include eit_repos
   contain profile::workstation
 }
