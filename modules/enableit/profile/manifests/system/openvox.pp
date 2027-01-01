@@ -81,7 +81,7 @@ class profile::system::openvox (
       }
       'yum': {
         # use yum data types, otherwise assertion fails in yum::versionlock
-        $full_package_name = Yum::VersionlockString("0:${aio_package_name}-${version}-*.el${os_major}.${os_arch}")
+        $full_package_name = Yum::VersionlockString("0:${aio_package_name}-${version}-1.el${os_major}.*")
         yum::versionlock { $full_package_name:
           ensure => present,
         }
