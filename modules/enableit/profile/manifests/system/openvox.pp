@@ -85,8 +85,9 @@ class profile::system::openvox (
         yum::versionlock { $full_package_name:
           ensure => present,
         }
-        Concat_file <| title == '/etc/yum/plugins/versionlock.list' |> {
-          noop => $noop_value,
+        Concat_file <| title == '/etc/yum/pluginconf.d/versionlock.list' |> {
+          noop   => $noop_value,
+          before => Package[$aio_package_name],
         }
       }
       'dnf': {
