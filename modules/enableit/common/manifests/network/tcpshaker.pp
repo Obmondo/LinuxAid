@@ -41,10 +41,14 @@ class common::network::tcpshaker (
   $_tcpshaker_content = @("EOT"/)
     [Unit]
     Description=TCP Shaker Daemon Mode
+    Wants=network-online.target nss-lookup.target
+    After=network-online.target nss-lookup.target
 
     [Service]
     Type=simple
     ExecStart=/opt/obmondo/bin/tcp_shaker -d -f ${config_location} -n 50 -c 50
+    Restart=on-failure
+    RestartSec=10s
 
     [Install]
     WantedBy=multi-user.target
