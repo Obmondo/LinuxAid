@@ -7,8 +7,9 @@
 # removed there. Defaults to false.
 #
 # @param enable Boolean - If true, together with manage, sets up the obmondo-system-update timer
-# (a cron job on sysvinit) that runs linuxaid-cli system-update. If false, the timer is never set
-# up or touched. Defaults to false.
+# (a cron job on sysvinit) that runs linuxaid-cli system-update. On TurrisOS it also turns off the
+# router's own automatic updates, so updates and their restarts only happen in service windows. If
+# false, neither is set up or touched. Defaults to false.
 #
 # @param noop_value Optional Boolean to perform no-op runs for testing. Defaults to false.
 #
@@ -89,6 +90,19 @@ class common::system::updates (
           minute  => fqdn_rand(59, $facts['networking']['hostname']),
           hour    => '*',
           noop    => $noop_value,
+        }
+
+        # TurrisOS checks for updates every two hours and installs them right away. This only turns
+        # off those runs, the pkgupdate that system-update runs does not read the setting.
+        if $facts['os']['name'] == 'TurrisOS' {
+          exec { 'disable turris automatic updates':
+            command  => "uci set updater.autorun='autorun' && uci set updater.autorun.enable='0' && uci commit updater",
+            unless   => "test \"$(uci -q get updater.autorun.enable)\" = '0'",
+            path     => '/usr/sbin:/usr/bin:/sbin:/bin',
+            provider => 'shell',
+            noop     => $noop_value,
+            require  => Cron['obmondo-system-update'],
+          }
         }
       }
 

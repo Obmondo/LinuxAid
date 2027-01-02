@@ -207,6 +207,8 @@ Before starting, ensure you have:
     puppet agent -t --no-noop
     ```
 
+    > NOTE: When `common::system::updates` is enabled for the router, this also turns off TurrisOS automatic updates (`updater.autorun.enable`), so the router only updates and restarts during its service windows. Don't turn them back on in reForis: LinuxAid turns them off again on its next run.
+
 8. Verify that Netbird has been successfully installed:
 
     ```sh
